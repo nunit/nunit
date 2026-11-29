@@ -29,8 +29,6 @@ namespace NUnit.Framework.Constraints
         /// </summary>
         protected virtual bool UseUnionMember => true;
 
-        private protected Type? ActualType { get; private set; }
-
         /// <summary>
         /// Applies the constraint to an actual value, returning a ConstraintResult.
         /// </summary>
@@ -38,30 +36,41 @@ namespace NUnit.Framework.Constraints
         /// <returns>A ConstraintResult</returns>
         public override ConstraintResult ApplyTo<TActual>(TActual actual)
         {
+            Type? actualType;
             bool success;
             if (UseUnionMember && UnionHelper.TryGetUnionValue(actual, out var unionValue))
             {
-                ActualType = unionValue?.GetType();
-                success = Matches(unionValue);
+                actualType = unionValue?.GetType();
+                success = Matches(actualType, unionValue);
             }
             else
             {
-                ActualType = actual?.GetType();
-                success = Matches(actual);
+                actualType = actual?.GetType();
+                success = Matches(actualType, actual);
             }
 
             if (actual is Exception)
                 return new ConstraintResult(this, actual, success);
 
-            return new ConstraintResult(this, ActualType, success);
+            return new ConstraintResult(this, actualType, success);
         }
+
+        /// <summary>
+        /// Apply the constraint to an actual value, returning true if it succeeds
+        /// </summary>
+        /// <param name="actualType">The real type of <paramref name="actual"/>.</param>
+        /// <param name="actual">The actual argument</param>
+        /// <returns>True if the constraint succeeds, otherwise false.</returns>
+        protected virtual bool Matches<TActual>(Type? actualType, TActual actual)
+            => Matches(actual);
 
         /// <summary>
         /// Apply the constraint to an actual value, returning true if it succeeds
         /// </summary>
         /// <param name="actual">The actual argument</param>
         /// <returns>True if the constraint succeeds, otherwise false.</returns>
-        protected abstract bool Matches<TActual>(TActual actual);
+        protected virtual bool Matches<TActual>(TActual actual)
+            => throw new NotImplementedException("Derived classes must implement Matches<TActual>(TActual actual) or Matches<TActual>(Type actualType, TActual actual).");
 
         /// <inheritdoc />
         protected override string GetStringRepresentation()

@@ -6,6 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using NUnit.Framework.Constraints;
 
 namespace NUnit.Framework.Internal
 {
@@ -41,7 +42,11 @@ namespace NUnit.Framework.Internal
 
         private static UnionTypeContext? GetUnionInfo(Type type)
         {
-            if (type.IsPrimitive || type.IsEnum || type == typeof(string))
+            if (type.IsPrimitive)
+                return null;
+            else if (type.IsEnum)
+                return null;
+            else if (type == typeof(string) || Numerics.IsNumericType(type) || type == typeof(DateTime))
                 return null;
 
             return UnionTypeInfoCache.GetValue(type, static type => CreateUnionTypeContext(type));

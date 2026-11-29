@@ -23,9 +23,8 @@ namespace NUnit.Framework.Constraints
         protected override bool UseUnionMember => false;
 
         /// <inheritdoc />
-        protected override bool Matches<TActual>(TActual actual)
+        protected override bool Matches<TActual>(Type? actualType, TActual actual)
         {
-            Type? actualType = ActualType;
             return actualType is not null && typeof(TExpected).CanImplicitlyConvertTo(actualType);
         }
     }

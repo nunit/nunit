@@ -51,7 +51,7 @@ namespace NUnit.TestData
 
     public readonly union GeneratedUnionType(UnionMember, int)
     {
-        public override string ToString() => $"GeneratedUnionType({Value})";
+        public override string ToString() => $"{nameof(GeneratedUnionType)}({Value})";
     }
 
     [Union]
@@ -67,7 +67,7 @@ namespace NUnit.TestData
         }
         public object Value { get; }
 
-        public override string ToString() => $"CustomUnionType({Value})";
+        public override string ToString() => $"{nameof(CustomUnionType)}({Value})";
     }
 
     [Union]
@@ -86,6 +86,6 @@ namespace NUnit.TestData
 
         public object? Value => _value;
 
-        public override string ToString() => $"ExplicitIUnionType({Value})";
+        public override string ToString() => $"{nameof(ExplicitIUnionType)}({Value})";
     }
 }
