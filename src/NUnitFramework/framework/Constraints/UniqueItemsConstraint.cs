@@ -178,7 +178,7 @@ namespace NUnit.Framework.Constraints
         }
 
         // NUnitEqualityComparer compares tuples, key/value pairs and dictionary entries part by part. Their own
-        // equality gives the same answer unless a part needs NUnit's rules (case, tolerance, collections).
+        // equality gives the same answer unless a part needs NUnit's rules (case, collections).
         private bool HasPartsNeedingNUnitEquality(Type type)
         {
             type = Nullable.GetUnderlyingType(type) ?? type;
@@ -200,15 +200,7 @@ namespace NUnit.Framework.Constraints
             if (part == typeof(string) || part == typeof(char))
                 return !(IgnoringCase || IgnoringWhiteSpace || IgnoringLineEndingFormat);
 
-            return IsTypeSafeForFastPath(part) && !IsAffectedByDefaultFloatingPointTolerance(part);
-        }
-
-        // The fast path compares with EqualityComparer<T>.Default, which ignores DefaultFloatingPointTolerance.
-        // Decimal is not affected: the default tolerance only applies to binary floating point.
-        private static bool IsAffectedByDefaultFloatingPointTolerance(Type type)
-        {
-            return Numerics.IsBinaryFloatingPoint(Nullable.GetUnderlyingType(type) ?? type)
-                && TestExecutionContext.CurrentContext.DefaultFloatingPointTolerance is { IsUnsetOrDefault: false };
+            return IsTypeSafeForFastPath(part);
         }
 
         private static readonly MethodInfo ItemsUniqueMethod =

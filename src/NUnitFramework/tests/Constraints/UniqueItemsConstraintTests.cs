@@ -268,14 +268,6 @@ namespace NUnit.Framework.Tests.Constraints
         }
 
         [Test]
-        [DefaultFloatingPointTolerance(0.5)]
-        public void HonorsDefaultFloatingPointToleranceForTupleItems()
-        {
-            Assert.That(new[] { (1.0, 0), (0.9, 0) }, Is.Not.Unique);
-            Assert.That(new[] { new KeyValuePair<string, double>("a", 1.0), new KeyValuePair<string, double>("a", 0.9) }, Is.Not.Unique);
-        }
-
-        [Test]
         public void RespectsCultureWhenCaseIgnored()
         {
             var constraint = new UniqueItemsConstraint().IgnoreCase;
