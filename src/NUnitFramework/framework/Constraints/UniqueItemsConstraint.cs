@@ -79,7 +79,7 @@ namespace NUnit.Framework.Constraints
             return nonUniques;
         }
 
-        private ICollection? TryInferFastPath(IEnumerable actual)
+        private ICollection TryInferFastPath(IEnumerable actual)
         {
             var allTypes = new List<Type>();
             var allItems = new List<object>();
@@ -121,7 +121,8 @@ namespace NUnit.Framework.Constraints
                 }
             }
 
-            return null;
+            // actual may only be readable once, so use the items already read.
+            return OriginalAlgorithm(allItems);
         }
 
         private static bool IsSpecialComparisonType(Type type)
@@ -130,7 +131,7 @@ namespace NUnit.Framework.Constraints
             {
                 // Parts of different types can still be equal, like (1, "a") and (1L, "a").
                 return type.FullName().StartsWith("System.Collections.Generic.KeyValuePair`2", StringComparison.Ordinal)
-                    || type.IsTupleOrValueTuple();
+                    || type.IsValueTuple();
             }
             else if (Numerics.IsNumericType(type))
             {
@@ -156,7 +157,7 @@ namespace NUnit.Framework.Constraints
             // Otherwise return value is the Type of T
             Type? memberType = GetGenericTypeArgument(actual);
             if (memberType is null)
-                return TryInferFastPath(actual) ?? OriginalAlgorithm(actual);
+                return TryInferFastPath(actual);
             else if (!IsTypeSafeForFastPath(memberType))
                 return OriginalAlgorithm(actual);
 
@@ -174,33 +175,26 @@ namespace NUnit.Framework.Constraints
 
         private bool IsTypeSafeForFastPath(Type? type)
         {
-            return type is not null && type.IsSealed && !IsHandledSpeciallyByNUnit(type) && !HasPartsNeedingNUnitEquality(type);
-        }
+            if (type is null || !type.IsSealed || IsHandledSpeciallyByNUnit(type))
+                return false;
 
-        // NUnitEqualityComparer compares tuples, key/value pairs and dictionary entries part by part. Their own
-        // equality gives the same answer unless a part needs NUnit's rules (case, collections).
-        private bool HasPartsNeedingNUnitEquality(Type type)
-        {
             type = Nullable.GetUnderlyingType(type) ?? type;
 
             if (type == typeof(DictionaryEntry))
-                return true; // Key and Value are object, so they could be anything
+                return false; // Key and Value are object, so they could be anything
 
-            if (type.IsGenericType && (type.GetGenericTypeDefinition() == typeof(KeyValuePair<,>) || type.IsTupleOrValueTuple()))
-                return type.GetGenericArguments().Any(part => !IsPartSafeForDefaultEquality(part));
+            // NUnit compares value tuples and key/value pairs part by part, so their own Equals only agrees when every part is safe.
+            if (type.IsValueTuple() || (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(KeyValuePair<,>)))
+                return type.GetGenericArguments().All(IsPartSafeForFastPath);
 
-            // For example a class derived from a tuple, which NUnit compares through IStructuralEquatable.
-            return typeof(IStructuralEquatable).IsAssignableFrom(type);
+            // For example a sealed class derived from Tuple<>, which NUnit compares through IStructuralEquatable.
+            return !typeof(IStructuralEquatable).IsAssignableFrom(type);
         }
 
-        private bool IsPartSafeForDefaultEquality(Type part)
+        private bool IsPartSafeForFastPath(Type part)
         {
-            part = Nullable.GetUnderlyingType(part) ?? part;
-
-            if (part == typeof(string) || part == typeof(char))
-                return !(IgnoringCase || IgnoringWhiteSpace || IgnoringLineEndingFormat);
-
-            return IsTypeSafeForFastPath(part);
+            bool isText = part == typeof(string) || part == typeof(char) || part == typeof(char?);
+            return (!isText || !(IgnoringCase || IgnoringWhiteSpace || IgnoringLineEndingFormat)) && IsTypeSafeForFastPath(part);
         }
 
         private static readonly MethodInfo ItemsUniqueMethod =

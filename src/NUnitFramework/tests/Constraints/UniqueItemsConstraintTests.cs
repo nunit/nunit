@@ -268,6 +268,14 @@ namespace NUnit.Framework.Tests.Constraints
         }
 
         [Test]
+        public void FindsDuplicatesInMixedItemsReadableOnlyOnce()
+        {
+            var items = new SingleUseEnumerable((1, "a"), (1, "a"), (2L, "b"));
+
+            Assert.That(items, Is.Not.Unique);
+        }
+
+        [Test]
         public void RespectsCultureWhenCaseIgnored()
         {
             var constraint = new UniqueItemsConstraint().IgnoreCase;
@@ -409,6 +417,23 @@ namespace NUnit.Framework.Tests.Constraints
         private struct TestValueType
         {
             public int A { get; set; }
+        }
+
+        private sealed class SingleUseEnumerable : IEnumerable
+        {
+            private readonly object[] _items;
+            private bool _enumerated;
+
+            public SingleUseEnumerable(params object[] items) => _items = items;
+
+            public IEnumerator GetEnumerator()
+            {
+                if (_enumerated)
+                    return Array.Empty<object>().GetEnumerator();
+
+                _enumerated = true;
+                return _items.GetEnumerator();
+            }
         }
 
         private sealed class StringTuple : Tuple<string>
