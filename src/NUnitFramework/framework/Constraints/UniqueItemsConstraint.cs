@@ -130,8 +130,7 @@ namespace NUnit.Framework.Constraints
             if (type.IsGenericType)
             {
                 // Parts of different types can still be equal, like (1, "a") and (1L, "a").
-                return type.FullName().StartsWith("System.Collections.Generic.KeyValuePair`2", StringComparison.Ordinal)
-                    || type.IsValueTuple();
+                return type.IsValueTuple() || type.IsKeyValuePair();
             }
             else if (Numerics.IsNumericType(type))
             {
@@ -173,6 +172,8 @@ namespace NUnit.Framework.Constraints
             return (ICollection)ItemsUniqueMethod.MakeGenericMethod(memberType).Invoke(null, new object[] { actual })!;
         }
 
+        // The fast path finds duplicates by hashing with EqualityComparer<T>.Default. A type is safe for it when its
+        // own Equals and GetHashCode give the same answer as NUnitEqualityComparer under the current modifiers.
         private bool IsTypeSafeForFastPath(Type? type)
         {
             if (type is null || !type.IsSealed || IsHandledSpeciallyByNUnit(type))
@@ -184,7 +185,7 @@ namespace NUnit.Framework.Constraints
                 return false; // Key and Value are object, so they could be anything
 
             // NUnit compares value tuples and key/value pairs part by part, so their own Equals only agrees when every part is safe.
-            if (type.IsValueTuple() || (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(KeyValuePair<,>)))
+            if (type.IsValueTuple() || type.IsKeyValuePair())
                 return type.GetGenericArguments().All(IsPartSafeForFastPath);
 
             // For example a sealed class derived from Tuple<>, which NUnit compares through IStructuralEquatable.
@@ -193,8 +194,7 @@ namespace NUnit.Framework.Constraints
 
         private bool IsPartSafeForFastPath(Type part)
         {
-            bool isText = part == typeof(string) || part == typeof(char) || part == typeof(char?);
-            return (!isText || !(IgnoringCase || IgnoringWhiteSpace || IgnoringLineEndingFormat)) && IsTypeSafeForFastPath(part);
+            return (!part.IsStringOrChar() || !(IgnoringCase || IgnoringWhiteSpace || IgnoringLineEndingFormat)) && IsTypeSafeForFastPath(part);
         }
 
         private static readonly MethodInfo ItemsUniqueMethod =

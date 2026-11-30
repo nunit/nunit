@@ -39,6 +39,23 @@ namespace NUnit.Framework.Internal
             }
 
             /// <summary>
+            /// Determines whether the specified type is a <see cref="KeyValuePair{TKey, TValue}"/>.
+            /// </summary>
+            internal bool IsKeyValuePair()
+            {
+                return type.IsGenericType && type.GetGenericTypeDefinition() == typeof(KeyValuePair<,>);
+            }
+
+            /// <summary>
+            /// Determines whether the specified type is <see cref="string"/>, <see cref="char"/> or <see cref="Nullable{T}"/> of <see cref="char"/>.
+            /// </summary>
+            internal bool IsStringOrChar()
+            {
+                Type underlying = Nullable.GetUnderlyingType(type) ?? type;
+                return underlying == typeof(string) || underlying == typeof(char);
+            }
+
+            /// <summary>
             /// Determines whether the specified type represents a <see cref="Tuple"/>.
             /// </summary>
             /// <returns><see langword="true"/> if the type is a <see cref="Tuple"/>; otherwise, <see langword="false"/>.</returns>
