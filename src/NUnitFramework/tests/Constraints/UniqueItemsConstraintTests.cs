@@ -251,8 +251,10 @@ namespace NUnit.Framework.Tests.Constraints
 #endif
         };
 
-        [TestCaseSource(nameof(FloatingPointData))]
-        public void FloatingPointItemsAreUniqueWithoutTolerance(IEnumerable actual, IEnumerable duplicates)
+        private static IEnumerable<TestCaseData> FloatingPointItems => FloatingPointData.Select(data => new TestCaseData(data.Arguments[0]));
+
+        [TestCaseSource(nameof(FloatingPointItems))]
+        public void FloatingPointItemsAreUniqueWithoutTolerance(IEnumerable actual)
         {
             Assert.That(actual, Is.Unique);
         }

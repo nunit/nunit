@@ -853,11 +853,7 @@ namespace NUnit.Framework.Constraints
         }
 
         private static bool IsBinaryFloatingPoint(object value)
-#if NETFRAMEWORK
-            => value is double or float;
-#else
-            => value is double or float or Half;
-#endif
+            => value is not null && IsBinaryFloatingPoint(value.GetType());
 
         /// <summary>
         /// Whether a type is double, float or Half, the types that DefaultFloatingPointTolerance applies to.
