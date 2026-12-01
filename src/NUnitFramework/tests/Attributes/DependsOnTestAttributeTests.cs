@@ -98,23 +98,6 @@ namespace NUnit.Framework.Tests.Attributes
                 Is.EqualTo([$"Started {after}", $"Finished Skipped {after}"]));
         }
 
-        private sealed class RecordingListener : ITestListener
-        {
-            public System.Collections.Generic.List<string> Events { get; } = [];
-
-            public void TestStarted(ITest test) => Events.Add($"Started {test.Name}");
-
-            public void TestFinished(ITestResult result) => Events.Add($"Finished {result.ResultState.Status} {result.Name}");
-
-            public void TestOutput(TestOutput output)
-            {
-            }
-
-            public void SendMessage(TestMessage message)
-            {
-            }
-        }
-
         [Test]
         public void DependentTestsAreOrderedWhenDependenciesFork()
         {

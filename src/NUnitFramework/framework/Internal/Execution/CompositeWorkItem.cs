@@ -308,6 +308,27 @@ namespace NUnit.Framework.Internal.Execution
             }
         }
 
+        /// <summary>
+        /// Skips a work item that is never dispatched, with its whole subtree.
+        /// Sends the same events as for any other skipped test, so runners see every result.
+        /// </summary>
+        private void SkipWithEvents(WorkItem item, ResultState resultState, string message)
+        {
+            Context.Listener.TestStarted(item.Test);
+            SetChildWorkItemSkippedResult(item.Result, resultState, message, null);
+
+            if (item is CompositeWorkItem composite)
+            {
+                foreach (WorkItem child in composite.Children)
+                {
+                    SkipWithEvents(child, resultState.WithSite(FailureSite.Parent), message);
+                    composite._suiteResult.AddResult(child.Result);
+                }
+            }
+
+            Context.Listener.TestFinished(item.Result);
+        }
+
         private void SetChildWorkItemSkippedResult(TestResult result, ResultState resultState, string message, string? stackTrace)
         {
             result.SetResult(resultState, message, stackTrace);
@@ -388,10 +409,7 @@ namespace NUnit.Framework.Internal.Execution
                     var dependant = child.Test.DependantTest!;
                     var message = $"Dependency on {dependant.Name} did not pass.";
 
-                    // Send the same events as for any other skipped test, so runners see the result.
-                    Context.Listener.TestStarted(child.Test);
-                    SetChildWorkItemSkippedResult(child.Result, ResultState.Skipped, message, null);
-                    Context.Listener.TestFinished(child.Result);
+                    SkipWithEvents(child, ResultState.Skipped, message);
                     OnChildItemCompleted(child, EventArgs.Empty);
                     return;
                 }
