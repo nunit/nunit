@@ -85,6 +85,37 @@ namespace NUnit.Framework.Tests.Attributes
         }
 
         [Test]
+        public void DependentTestSkippedByFailedDependencySendsStartedAndFinishedEvents()
+        {
+            var listener = new RecordingListener();
+            var work = TestBuilder.CreateWorkItem(typeof(MethodDependencyFailing));
+            work.Context.Listener = listener;
+
+            TestBuilder.ExecuteWorkItem(work);
+
+            const string after = nameof(MethodDependencyFailing.AfterFailing);
+            Assert.That(listener.Events.Where(e => e.EndsWith(after, StringComparison.Ordinal)),
+                Is.EqualTo([$"Started {after}", $"Finished Skipped {after}"]));
+        }
+
+        private sealed class RecordingListener : ITestListener
+        {
+            public System.Collections.Generic.List<string> Events { get; } = [];
+
+            public void TestStarted(ITest test) => Events.Add($"Started {test.Name}");
+
+            public void TestFinished(ITestResult result) => Events.Add($"Finished {result.ResultState.Status} {result.Name}");
+
+            public void TestOutput(TestOutput output)
+            {
+            }
+
+            public void SendMessage(TestMessage message)
+            {
+            }
+        }
+
+        [Test]
         public void DependentTestsAreOrderedWhenDependenciesFork()
         {
             var work = TestBuilder.CreateWorkItem(typeof(MethodDependencyFork)) as CompositeWorkItem;

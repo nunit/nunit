@@ -388,7 +388,10 @@ namespace NUnit.Framework.Internal.Execution
                     var dependant = child.Test.DependantTest!;
                     var message = $"Dependency on {dependant.Name} did not pass.";
 
+                    // Send the same events as for any other skipped test, so runners see the result.
+                    Context.Listener.TestStarted(child.Test);
                     SetChildWorkItemSkippedResult(child.Result, ResultState.Skipped, message, null);
+                    Context.Listener.TestFinished(child.Result);
                     OnChildItemCompleted(child, EventArgs.Empty);
                     return;
                 }
