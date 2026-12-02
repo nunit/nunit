@@ -297,36 +297,17 @@ namespace NUnit.Framework.Internal.Execution
             foreach (WorkItem child in workItem.Children)
             {
                 SetChildWorkItemSkippedResult(child.Result, resultState, message, stackTrace);
-                _suiteResult.AddResult(child.Result);
+
+                // Skip the grandchildren first: a suite result merges the counts of its children when it is added.
+                if (child is CompositeWorkItem item)
+                    SkipChildren(item, resultState, message, stackTrace);
+
+                workItem._suiteResult.AddResult(child.Result);
 
                 // Some runners may depend on getting the TestFinished event
                 // even for tests that have been skipped at a higher level.
                 Context.Listener.TestFinished(child.Result);
-
-                if (child is CompositeWorkItem item)
-                    SkipChildren(item, resultState, message, stackTrace);
             }
-        }
-
-        /// <summary>
-        /// Skips a work item that is never dispatched, with its whole subtree.
-        /// Sends the same events as for any other skipped test, so runners see every result.
-        /// </summary>
-        private void SkipWithEvents(WorkItem item, ResultState resultState, string message)
-        {
-            Context.Listener.TestStarted(item.Test);
-            SetChildWorkItemSkippedResult(item.Result, resultState, message, null);
-
-            if (item is CompositeWorkItem composite)
-            {
-                foreach (WorkItem child in composite.Children)
-                {
-                    SkipWithEvents(child, resultState.WithSite(FailureSite.Parent), message);
-                    composite._suiteResult.AddResult(child.Result);
-                }
-            }
-
-            Context.Listener.TestFinished(item.Result);
         }
 
         private void SetChildWorkItemSkippedResult(TestResult result, ResultState resultState, string message, string? stackTrace)
@@ -409,7 +390,11 @@ namespace NUnit.Framework.Internal.Execution
                     var dependant = child.Test.DependantTest!;
                     var message = $"Dependency on {dependant.Name} did not pass.";
 
-                    SkipWithEvents(child, ResultState.Skipped, message);
+                    // The child is never dispatched, so skip it like the children of a skipped fixture.
+                    SetChildWorkItemSkippedResult(child.Result, ResultState.Skipped, message, null);
+                    if (child is CompositeWorkItem composite)
+                        SkipChildren(composite, ResultState.Skipped.WithSite(FailureSite.Parent), message, null);
+                    Context.Listener.TestFinished(child.Result);
                     OnChildItemCompleted(child, EventArgs.Empty);
                     return;
                 }

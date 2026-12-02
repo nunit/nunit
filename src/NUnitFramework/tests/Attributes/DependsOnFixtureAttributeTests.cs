@@ -104,7 +104,7 @@ namespace NUnit.Framework.Tests.Attributes
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(listener.Events.Where(e => e.EndsWith(fixture, StringComparison.Ordinal) || e.EndsWith(test, StringComparison.Ordinal)),
-                    Is.EqualTo([$"Started {fixture}", $"Started {test}", $"Finished Skipped {test}", $"Finished Skipped {fixture}"]));
+                    Is.EqualTo([$"Finished Skipped {test}", $"Finished Skipped {fixture}"]));
                 Assert.That(fixtureResult.Children.Select(x => x.Name), Is.EqualTo([test]));
                 Assert.That(fixtureResult.SkipCount, Is.EqualTo(1));
             }
