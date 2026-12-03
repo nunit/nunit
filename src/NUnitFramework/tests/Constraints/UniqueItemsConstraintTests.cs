@@ -119,7 +119,9 @@ namespace NUnit.Framework.Tests.Constraints
             new object[] { new[] { 1, 2, 3, 2 }, new[] { 2 } },
             new object[] { new[] { 2, 1, 2, 3, 2 }, new[] { 2 } },
             new object[] { new[] { 2, 1, 2, 3, 3 }, new[] { 2, 3 } },
-            new object[] { new[] { "x", null, "x" }, new[] { "x" } }
+            new object[] { new[] { "x", null, "x" }, new[] { "x" } },
+            new object[] { new char?[] { 'a', 'b', 'A' }, new char?[] { 'A' } },
+            new object[] { new List<char?> { 'a', null, 'A' }, new char?[] { 'A' } }
         };
         private static readonly IEnumerable<int> Range = Enumerable.Range(0, 10000);
         private static readonly TestCaseData[] PerformanceDataFastPath =
