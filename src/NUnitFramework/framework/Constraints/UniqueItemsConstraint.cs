@@ -165,6 +165,8 @@ namespace NUnit.Framework.Constraints
                     return (ICollection)StringsUniqueIgnoringCaseOrWhiteSpaceOrLineEndingFormat((IEnumerable<string>)actual);
                 else if (memberType == typeof(char))
                     return (ICollection)CharsUniqueIgnoringCaseOrCarriageReturnVsNewline((IEnumerable<char>)actual);
+                else if (memberType == typeof(char?))
+                    return OriginalAlgorithm(actual);
             }
 
             return (ICollection)ItemsUniqueMethod.MakeGenericMethod(memberType).Invoke(null, new object[] { actual })!;
