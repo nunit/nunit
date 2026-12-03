@@ -19,7 +19,7 @@
     <PackageVersion Include="FSharp.Core" Version="11.0.101" />
   </ItemGroup>
   <ItemGroup>
-    <PackageVersion Include="NUnit3TestAdapter" Version="6.3.1" />
+    <PackageVersion Include="NUnit3TestAdapter" Version="6.4.0" />
   </ItemGroup>
   <!-- Package to allow Nullability etc. in older SDKS -->
   <ItemGroup>
