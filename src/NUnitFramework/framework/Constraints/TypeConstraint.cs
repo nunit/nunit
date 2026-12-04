@@ -118,7 +118,7 @@ namespace NUnit.Framework.Constraints
         public override string Description { get; }
 
         /// <summary>
-        /// Gets a value indicating whether union member types are used for the actula value.
+        /// Gets a value indicating whether union member types are used for the actual value.
         /// </summary>
         protected virtual bool UseUnionMember => true;
 
