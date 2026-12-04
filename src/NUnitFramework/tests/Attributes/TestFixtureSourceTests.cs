@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal;
 using NUnit.Framework.Internal.Filters;
@@ -241,6 +242,139 @@ namespace NUnit.Framework.Tests.Attributes
                 Assert.That(suite.Tests, Has.Count.EqualTo(3));
                 Assert.That(suite.TestCaseCount, Is.EqualTo(6));
             });
+        }
+
+        [Test]
+        public void ParameterizedMethodSuiteFullNameIncludesFixtureArguments()
+        {
+            TestSuite suite = TestBuilder.MakeFixture(typeof(Issue2363_Fixture));
+            Assert.That(suite.Tests, Has.Count.EqualTo(2));
+
+            foreach (var fixture in suite.Tests)
+            {
+                var methodSuite = fixture.Tests.OfType<ParameterizedMethodSuite>().Single();
+
+                Assert.That(
+                    methodSuite.FullName,
+                    Is.EqualTo(fixture.FullName + "." + nameof(Issue2363_Fixture.ParameterizedTest)));
+            }
+        }
+
+        [Test]
+        public void TheoryMethodSuiteFullNameIncludesFixtureArguments()
+        {
+            TestSuite suite = TestBuilder.MakeFixture(typeof(Issue2363_TheoryFixture));
+            Assert.That(suite.Tests, Has.Count.EqualTo(2));
+
+            using (Assert.EnterMultipleScope())
+            {
+                foreach (var fixture in suite.Tests)
+                {
+                    var methodSuite = fixture.Tests.OfType<ParameterizedMethodSuite>().Single();
+
+                    Assert.That(methodSuite.TestType, Is.EqualTo("Theory"));
+                    Assert.That(
+                        methodSuite.FullName,
+                        Is.EqualTo(fixture.FullName + "." + nameof(Issue2363_TheoryFixture.TheoryTest)));
+                }
+            }
+        }
+
+        [Test]
+        public void ParameterizedMethodSuiteFullNameInNormalFixtureIsUnchanged()
+        {
+            TestSuite suite = TestBuilder.MakeFixture(typeof(Issue2363_NormalFixture));
+            var methodSuite = suite.Tests.OfType<ParameterizedMethodSuite>().Single();
+
+            Assert.That(methodSuite.FullName,
+                Is.EqualTo(typeof(Issue2363_NormalFixture).FullName + "." + nameof(Issue2363_NormalFixture.ParameterizedTest)));
+        }
+
+        [Test]
+        public void ParameterizedMethodSuiteFullNameInInheritedMethodUsesFixtureType()
+        {
+            TestSuite suite = TestBuilder.MakeFixture(typeof(Issue2363_DerivedFixture));
+            var methodSuite = suite.Tests.OfType<ParameterizedMethodSuite>().Single();
+
+            Assert.That(methodSuite.FullName,
+                Is.EqualTo(typeof(Issue2363_DerivedFixture).FullName + "." + nameof(Issue2363_BaseFixture.InheritedParameterizedTest)));
+        }
+
+        [Test]
+        public void ParameterizedMethodSuiteFullNameInGenericFixtureIncludesFixtureArguments()
+        {
+            TestSuite suite = TestBuilder.MakeFixture(typeof(Issue2363_GenericFixture<>));
+
+            Assert.That(suite.Tests, Has.Count.EqualTo(1));
+            Assert.That(suite.Tests[0], Is.TypeOf<ParameterizedFixtureSuite>());
+
+            var fixtures = suite.Tests[0].Tests;
+            Assert.That(fixtures, Has.Count.EqualTo(Issue2363_GenericFixtureSource.Environments.Length));
+
+            using (Assert.EnterMultipleScope())
+            {
+                foreach (var fixture in fixtures)
+                {
+                    var methodSuite = fixture.Tests.OfType<ParameterizedMethodSuite>().Single();
+
+                    Assert.That(
+                        methodSuite.FullName,
+                        Is.EqualTo(fixture.FullName + "." + nameof(Issue2363_GenericFixture<string>.ParameterizedTest)));
+                }
+            }
+        }
+
+        [Test]
+        public void ParameterizedMethodSuiteFullNameInNestedFixtureIncludesFixtureArguments()
+        {
+            TestSuite suite = TestBuilder.MakeFixture(typeof(Issue2363_OuterClass.NestedFixture));
+
+            Assert.That(suite.Tests, Has.Count.EqualTo(2));
+
+            using (Assert.EnterMultipleScope())
+            {
+                foreach (var fixture in suite.Tests)
+                {
+                    var methodSuite = fixture.Tests.OfType<ParameterizedMethodSuite>().Single();
+
+                    Assert.That(
+                        methodSuite.FullName,
+                        Is.EqualTo(fixture.FullName + "." + nameof(Issue2363_OuterClass.NestedFixture.ParameterizedTest)));
+                }
+            }
+        }
+
+        [TestCase(typeof(Issue2363_Fixture))]
+        [TestCase(typeof(Issue2363_GenericFixture<>))]
+        [TestCase(typeof(Issue2363_OuterClass.NestedFixture))]
+        public void ParameterizedMethodSuiteCopyKeepsFullName(Type fixtureType)
+        {
+            TestSuite suite = TestBuilder.MakeFixture(fixtureType);
+            var methodSuites = GetDescendants(suite).OfType<ParameterizedMethodSuite>().ToList();
+
+            // One parameterized method suite per fixture instance (two environments).
+            Assert.That(methodSuites, Has.Count.EqualTo(2));
+
+            using (Assert.EnterMultipleScope())
+            {
+                foreach (var methodSuite in methodSuites)
+                {
+                    TestSuite copy = methodSuite.Copy(TestFilter.Empty);
+
+                    Assert.That(copy.FullName, Is.EqualTo(methodSuite.FullName));
+                }
+            }
+        }
+
+        private static IEnumerable<ITest> GetDescendants(ITest test)
+        {
+            foreach (var child in test.Tests)
+            {
+                yield return child;
+
+                foreach (var descendant in GetDescendants(child))
+                    yield return descendant;
+            }
         }
 
         [Test]
