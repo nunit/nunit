@@ -460,6 +460,97 @@ namespace NUnit.TestData.TestFixtureSourceData
 
     #endregion
 
+    [TestFixtureSource(nameof(Environments))]
+    public class Issue2363_Fixture
+    {
+        public Issue2363_Fixture(string environment)
+        {
+        }
+
+        [TestCase("a")]
+        public void ParameterizedTest(string value)
+        {
+        }
+
+        [Test]
+        public void PlainTest()
+        {
+        }
+
+        private static readonly object[] Environments = new object[] { "Firefox", "Chrome" };
+    }
+
+    public class Issue2363_NormalFixture
+    {
+        [TestCase("a")]
+        public void ParameterizedTest(string value)
+        {
+        }
+    }
+
+    [TestFixtureSource(nameof(Environments))]
+    public class Issue2363_TheoryFixture
+    {
+        public Issue2363_TheoryFixture(string environment)
+        {
+        }
+
+        [Theory]
+        public void TheoryTest(bool value)
+        {
+        }
+
+        private static readonly object[] Environments = new object[] { "Firefox", "Chrome" };
+    }
+
+    public abstract class Issue2363_BaseFixture
+    {
+        [TestCase("a")]
+        public void InheritedParameterizedTest(string value)
+        {
+        }
+    }
+
+    public class Issue2363_DerivedFixture : Issue2363_BaseFixture
+    {
+    }
+
+    public class Issue2363_GenericFixtureSource
+    {
+        public static readonly object[] Environments = new object[] { "Firefox", "Chrome" };
+    }
+
+    [TestFixtureSource(typeof(Issue2363_GenericFixtureSource), nameof(Issue2363_GenericFixtureSource.Environments))]
+    public class Issue2363_GenericFixture<T>
+    {
+        public Issue2363_GenericFixture(T environment)
+        {
+        }
+
+        [TestCase("a")]
+        public void ParameterizedTest(string value)
+        {
+        }
+    }
+
+    public class Issue2363_OuterClass
+    {
+        [TestFixtureSource(nameof(Environments))]
+        public class NestedFixture
+        {
+            public NestedFixture(string environment)
+            {
+            }
+
+            [TestCase("a")]
+            public void ParameterizedTest(string value)
+            {
+            }
+
+            private static readonly object[] Environments = new object[] { "Firefox", "Chrome" };
+        }
+    }
+
     [TestFixture]
     public abstract class Issue1118_Root
     {
