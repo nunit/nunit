@@ -87,11 +87,17 @@ namespace NUnit.Framework.Tests.Constraints
             Assert.That(actual, Is.Unique.IgnoreCase.IgnoreWhiteSpace.IgnoreLineEndingFormat);
         }
 
+        [Test]
+        public void UntypedCharsWithNullCanBeCheckedWithoutModifiers()
+        {
+            Assert.That(new SimpleObjectCollection('a', null, 'A'), Is.Unique);
+        }
+
         private static readonly object[] DistinctCharData =
         {
             new object[] { new[] { 'a', 'b', ' ' } },
             new object[] { new char?[] { 'a', null, 'b', ' ', '\0' } },
-            new object[] { new SimpleObjectCollection('a', null!, 'b', ' ') }
+            new object[] { new SimpleObjectCollection('a', null, 'b', ' ') }
         };
 
         private static readonly object[] IgnoreCaseData =
@@ -99,7 +105,7 @@ namespace NUnit.Framework.Tests.Constraints
             new object[] { new SimpleObjectCollection("x", "y", "z", "Z") },
             new object[] { new[] { 'A', 'B', 'C', 'c' } },
             new object[] { new char?[] { 'A', null, 'C', 'c' } },
-            new object[] { new SimpleObjectCollection('A', null!, 'C', 'c') },
+            new object[] { new SimpleObjectCollection('A', null, 'C', 'c') },
             new object[] { new[] { '\u00E9', '\u00C9' } }, // e with acute accent
             new object[] { new[] { '\u03C3', '\u03A3' } }, // Greek sigma
             new object?[] { new char?[] { null, null } },
@@ -113,7 +119,7 @@ namespace NUnit.Framework.Tests.Constraints
             new object[] { new[] { 'a', ' ', '\t' } },
             new object[] { new char?[] { 'a', null, ' ', '\t' } },
             new object[] { new SimpleObjectCollection('a', ' ', '\t') },
-            new object[] { new SimpleObjectCollection('a', null!, ' ', '\t') },
+            new object[] { new SimpleObjectCollection('a', null, ' ', '\t') },
             new object[] { new[] { '\r', ' ' } }
         };
 
@@ -127,7 +133,7 @@ namespace NUnit.Framework.Tests.Constraints
             new object[] { new[] { "a", "b", "\r\nc", "\nc" } },
             new object[] { new[] { 'a', '\r', '\n' } },
             new object[] { new char?[] { 'a', null, '\r', '\n' } },
-            new object[] { new SimpleObjectCollection('a', null!, '\r', '\n') },
+            new object[] { new SimpleObjectCollection('a', null, '\r', '\n') },
         ];
 
         private static readonly object[] IgnoreCaseIgnoreLineEndingFormatData =
