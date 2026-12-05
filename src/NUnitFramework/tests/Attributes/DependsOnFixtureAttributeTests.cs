@@ -89,6 +89,28 @@ namespace NUnit.Framework.Tests.Attributes
         }
 
         [Test]
+        public void DependentFixtureSkippedByFailedDependencySkipsItsTestsWithEvents()
+        {
+            var suite = new TestSuite("dummy").Containing(typeof(FixtureDependencyAfterFailing), typeof(FixtureDependencyBeforeFailing));
+            var listener = new RecordingListener();
+            var work = TestBuilder.CreateWorkItem(suite);
+            work.Context.Listener = listener;
+
+            var result = TestBuilder.ExecuteWorkItem(work);
+
+            const string fixture = nameof(FixtureDependencyAfterFailing);
+            const string test = nameof(FixtureDependencyAfterFailing.AfterFailingDependencyTest);
+            var fixtureResult = result.Children.Single(x => x.Name == fixture);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(listener.Events.Where(e => e.EndsWith(fixture, StringComparison.Ordinal) || e.EndsWith(test, StringComparison.Ordinal)),
+                    Is.EqualTo([$"Finished Skipped {test}", $"Finished Skipped {fixture}"]));
+                Assert.That(fixtureResult.Children.Select(x => x.Name), Is.EqualTo([test]));
+                Assert.That(fixtureResult.SkipCount, Is.EqualTo(1));
+            }
+        }
+
+        [Test]
         public void DependentTestIsNotRunnableIfDependencyAbsent()
         {
             var suite = new TestSuite("dummy").Containing(typeof(FixtureDependencyAfter));
