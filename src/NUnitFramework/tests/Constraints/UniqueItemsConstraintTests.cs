@@ -102,6 +102,7 @@ namespace NUnit.Framework.Tests.Constraints
             new object[] { new[] { "a", "b", "\nc", "\rc" } },
             new object[] { new[] { "a", "b", "\rc", "\r\nc" } },
             new object[] { new[] { "a", "b", "\r\nc", "\nc" } },
+            new object[] { new char?[] { 'a', null, '\r', '\n' } },
         ];
 
         private static readonly object[] IgnoreCaseIgnoreLineEndingFormatData =
