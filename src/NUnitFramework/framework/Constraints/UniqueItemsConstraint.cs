@@ -79,7 +79,7 @@ namespace NUnit.Framework.Constraints
             return nonUniques;
         }
 
-        private ICollection? TryInferFastPath(IEnumerable actual)
+        private ICollection TryInferFastPath(IEnumerable actual)
         {
             var allTypes = new List<Type>();
             var allItems = new List<object>();
@@ -121,14 +121,16 @@ namespace NUnit.Framework.Constraints
                 }
             }
 
-            return null;
+            // actual may only be readable once, so use the items already read.
+            return OriginalAlgorithm(allItems);
         }
 
         private static bool IsSpecialComparisonType(Type type)
         {
             if (type.IsGenericType)
             {
-                return type.FullName().StartsWith("System.Collections.Generic.KeyValuePair`2", StringComparison.Ordinal);
+                // Parts of different types can still be equal, like (1, "a") and (1L, "a").
+                return type.IsValueTuple() || type.IsKeyValuePair();
             }
             else if (Numerics.IsNumericType(type))
             {
@@ -154,7 +156,7 @@ namespace NUnit.Framework.Constraints
             // Otherwise return value is the Type of T
             Type? memberType = GetGenericTypeArgument(actual);
             if (memberType is null)
-                return TryInferFastPath(actual) ?? OriginalAlgorithm(actual);
+                return TryInferFastPath(actual);
             else if (!IsTypeSafeForFastPath(memberType))
                 return OriginalAlgorithm(actual);
 
@@ -170,9 +172,29 @@ namespace NUnit.Framework.Constraints
             return (ICollection)ItemsUniqueMethod.MakeGenericMethod(memberType).Invoke(null, new object[] { actual })!;
         }
 
-        private static bool IsTypeSafeForFastPath(Type? type)
+        // The fast path finds duplicates by hashing with EqualityComparer<T>.Default. A type is safe for it when its
+        // own Equals and GetHashCode give the same answer as NUnitEqualityComparer under the current modifiers.
+        private bool IsTypeSafeForFastPath(Type? type)
         {
-            return type is not null && type.IsSealed && !IsHandledSpeciallyByNUnit(type);
+            if (type is null || !type.IsSealed || IsHandledSpeciallyByNUnit(type))
+                return false;
+
+            type = Nullable.GetUnderlyingType(type) ?? type;
+
+            if (type == typeof(DictionaryEntry))
+                return false; // Key and Value are object, so they could be anything
+
+            // NUnit compares value tuples and key/value pairs part by part, so their own Equals only agrees when every part is safe.
+            if (type.IsValueTuple() || type.IsKeyValuePair())
+                return type.GetGenericArguments().All(IsPartSafeForFastPath);
+
+            // For example a sealed class derived from Tuple<>, which NUnit compares through IStructuralEquatable.
+            return !typeof(IStructuralEquatable).IsAssignableFrom(type);
+        }
+
+        private bool IsPartSafeForFastPath(Type part)
+        {
+            return (!part.IsStringOrChar() || !(IgnoringCase || IgnoringWhiteSpace || IgnoringLineEndingFormat)) && IsTypeSafeForFastPath(part);
         }
 
         private static readonly MethodInfo ItemsUniqueMethod =
@@ -229,9 +251,7 @@ namespace NUnit.Framework.Constraints
             return type.IsArray
                 || typeof(IEnumerable).IsAssignableFrom(type) // Covers lists, collections, dictionaries as well
                 || typeof(System.IO.Stream).IsAssignableFrom(type) // Covers all streams
-                || typeof(System.IO.DirectoryInfo).IsAssignableFrom(type) // Unlikely to be derived, but just in case
-                || type.FullName == "System.Tuple"
-                || type.FullName == "System.ValueTuple";
+                || typeof(System.IO.DirectoryInfo).IsAssignableFrom(type); // Unlikely to be derived, but just in case
         }
 
         private static Type? GetGenericTypeArgument(IEnumerable actual)
