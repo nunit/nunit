@@ -98,19 +98,17 @@ namespace NUnit.Framework.Constraints
             if (distinctTypes.Count == 1)
             {
                 var itemsType = distinctTypes[0];
+
+                // Nulls are not part of allTypes, so a collection of chars with nulls must be handled as char?
+                if (itemsType == typeof(char) && allTypes.Count != allItems.Count)
+                    itemsType = typeof(char?);
+
                 if (IsTypeSafeForFastPath(itemsType))
                 {
                     var itemsOfT = ItemsCastMethod.MakeGenericMethod(itemsType).Invoke(null, new[] { actual })!;
 
-                    if (IgnoringCase || IgnoringWhiteSpace || IgnoringLineEndingFormat)
-                    {
-                        if (itemsType == typeof(string))
-                            return (ICollection)StringsUniqueIgnoringCaseOrWhiteSpaceOrLineEndingFormat((IEnumerable<string>)itemsOfT);
-                        else if (itemsType == typeof(char))
-                            return (ICollection)NullableCharsUniqueUsingModifiers(actual.Cast<char?>()); // may contain nulls
-                    }
-
-                    return (ICollection)ItemsUniqueMethod.MakeGenericMethod(itemsType).Invoke(null, new[] { itemsOfT })!;
+                    return TryStringsOrCharsUniqueUsingModifiers(itemsType, (IEnumerable)itemsOfT)
+                        ?? (ICollection)ItemsUniqueMethod.MakeGenericMethod(itemsType).Invoke(null, new[] { itemsOfT })!;
                 }
             }
             else
@@ -158,18 +156,8 @@ namespace NUnit.Framework.Constraints
             else if (!IsTypeSafeForFastPath(memberType))
                 return OriginalAlgorithm(actual);
 
-            // Special handling for ignore case/white-space with strings and chars
-            if (IgnoringCase || IgnoringWhiteSpace || IgnoringLineEndingFormat)
-            {
-                if (memberType == typeof(string))
-                    return (ICollection)StringsUniqueIgnoringCaseOrWhiteSpaceOrLineEndingFormat((IEnumerable<string>)actual);
-                else if (memberType == typeof(char))
-                    return (ICollection)CharsUniqueUsingModifiers((IEnumerable<char>)actual);
-                else if (memberType == typeof(char?))
-                    return (ICollection)NullableCharsUniqueUsingModifiers((IEnumerable<char?>)actual);
-            }
-
-            return (ICollection)ItemsUniqueMethod.MakeGenericMethod(memberType).Invoke(null, new object[] { actual })!;
+            return TryStringsOrCharsUniqueUsingModifiers(memberType, actual)
+                ?? (ICollection)ItemsUniqueMethod.MakeGenericMethod(memberType).Invoke(null, new object[] { actual })!;
         }
 
         private static bool IsTypeSafeForFastPath(Type? type)
@@ -185,6 +173,23 @@ namespace NUnit.Framework.Constraints
 
         private static ICollection<T> ItemsUnique<T>(IEnumerable<T> actual)
             => NonUniqueItemsInternal(actual, EqualityComparer<T>.Default);
+
+        // Special handling for ignore case/white-space/line ending format with strings and chars.
+        // Returns null when no such handling applies.
+        private ICollection? TryStringsOrCharsUniqueUsingModifiers(Type itemType, IEnumerable items)
+        {
+            if (!IgnoringCase && !IgnoringWhiteSpace && !IgnoringLineEndingFormat)
+                return null;
+
+            if (itemType == typeof(string))
+                return (ICollection)StringsUniqueIgnoringCaseOrWhiteSpaceOrLineEndingFormat((IEnumerable<string>)items);
+            if (itemType == typeof(char))
+                return (ICollection)CharsUniqueUsingModifiers((IEnumerable<char>)items);
+            if (itemType == typeof(char?))
+                return (ICollection)NullableCharsUniqueUsingModifiers((IEnumerable<char?>)items);
+
+            return null;
+        }
 
         private ICollection<string> StringsUniqueIgnoringCaseOrWhiteSpaceOrLineEndingFormat(IEnumerable<string> actual)
             => NonUniqueItemsInternal(actual, new NUnitStringEqualityComparer(IgnoringCase, IgnoringWhiteSpace, IgnoringLineEndingFormat));
