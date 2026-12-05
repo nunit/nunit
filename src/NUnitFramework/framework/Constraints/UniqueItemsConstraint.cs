@@ -107,7 +107,7 @@ namespace NUnit.Framework.Constraints
                         if (itemsType == typeof(string))
                             return (ICollection)StringsUniqueIgnoringCaseOrWhiteSpaceOrLineEndingFormat((IEnumerable<string>)itemsOfT);
                         else if (itemsType == typeof(char))
-                            return (ICollection)CharsUniqueIgnoringCaseOrCarriageReturnVsNewline((IEnumerable<char>)itemsOfT);
+                            return (ICollection)NullableCharsUniqueUsingModifiers(actual.Cast<char?>()); // may contain nulls
                     }
 
                     return (ICollection)ItemsUniqueMethod.MakeGenericMethod(itemsType).Invoke(null, new[] { itemsOfT })!;
@@ -164,9 +164,9 @@ namespace NUnit.Framework.Constraints
                 if (memberType == typeof(string))
                     return (ICollection)StringsUniqueIgnoringCaseOrWhiteSpaceOrLineEndingFormat((IEnumerable<string>)actual);
                 else if (memberType == typeof(char))
-                    return (ICollection)CharsUniqueIgnoringCaseOrCarriageReturnVsNewline((IEnumerable<char>)actual);
+                    return (ICollection)CharsUniqueUsingModifiers((IEnumerable<char>)actual);
                 else if (memberType == typeof(char?))
-                    return NullableCharsUniqueIgnoringCaseOrCarriageReturnVsNewline((IEnumerable<char?>)actual);
+                    return (ICollection)NullableCharsUniqueUsingModifiers((IEnumerable<char?>)actual);
             }
 
             return (ICollection)ItemsUniqueMethod.MakeGenericMethod(memberType).Invoke(null, new object[] { actual })!;
@@ -189,21 +189,14 @@ namespace NUnit.Framework.Constraints
         private ICollection<string> StringsUniqueIgnoringCaseOrWhiteSpaceOrLineEndingFormat(IEnumerable<string> actual)
             => NonUniqueItemsInternal(actual, new NUnitStringEqualityComparer(IgnoringCase, IgnoringWhiteSpace, IgnoringLineEndingFormat));
 
-        private ICollection<char> CharsUniqueIgnoringCaseOrCarriageReturnVsNewline(IEnumerable<char> actual)
-        {
-            var result = NonUniqueItemsInternal(
-                actual.Select(x => x.ToString()),
-                new NUnitStringEqualityComparer(IgnoringCase, false, IgnoringLineEndingFormat));
-            return result.Select(x => x[0]).ToList();
-        }
+        private ICollection<char> CharsUniqueUsingModifiers(IEnumerable<char> actual)
+            => NonUniqueItemsInternal(actual, CreateCharComparer());
 
-        private ICollection NullableCharsUniqueIgnoringCaseOrCarriageReturnVsNewline(IEnumerable<char?> actual)
-        {
-            var result = NonUniqueItemsInternal(
-                actual.Select(x => x?.ToString()!),
-                new NUnitStringEqualityComparer(IgnoringCase, false, IgnoringLineEndingFormat));
-            return result.Select(x => x?[0]).ToList();
-        }
+        private ICollection<char?> NullableCharsUniqueUsingModifiers(IEnumerable<char?> actual)
+            => NonUniqueItemsInternal(actual, new NullableCharEqualityComparer(CreateCharComparer()));
+
+        private CharEqualityComparer CreateCharComparer()
+            => new(IgnoringCase, IgnoringWhiteSpace, IgnoringLineEndingFormat);
 
         private static ICollection<T> NonUniqueItemsInternal<T>(IEnumerable<T> actual, IEqualityComparer<T> comparer)
         {
