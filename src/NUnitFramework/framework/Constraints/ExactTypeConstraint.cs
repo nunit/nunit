@@ -28,9 +28,9 @@ namespace NUnit.Framework.Constraints
         public override string DisplayName => "TypeOf";
 
         /// <inheritdoc />
-        protected override bool Matches<TActual>(TActual actual)
+        protected override bool Matches<TActual>(Type? actualType, TActual actual)
         {
-            return GetActualType(actual) == typeof(TExpected);
+            return actualType == typeof(TExpected);
         }
     }
 
