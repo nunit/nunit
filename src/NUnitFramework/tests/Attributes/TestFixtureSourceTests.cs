@@ -309,7 +309,7 @@ namespace NUnit.Framework.Tests.Attributes
             Assert.That(suite.Tests[0], Is.TypeOf<ParameterizedFixtureSuite>());
 
             var fixtures = suite.Tests[0].Tests;
-            Assert.That(fixtures, Has.Count.EqualTo(Issue2363_GenericFixtureSource.Environments.Length));
+            Assert.That(fixtures, Has.Count.EqualTo(Issue2363_FixtureSource.Environments.Length));
 
             using (Assert.EnterMultipleScope())
             {

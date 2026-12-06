@@ -460,7 +460,12 @@ namespace NUnit.TestData.TestFixtureSourceData
 
     #endregion
 
-    [TestFixtureSource(nameof(Environments))]
+    public static class Issue2363_FixtureSource
+    {
+        public static readonly string[] Environments = ["Firefox", "Chrome"];
+    }
+
+    [TestFixtureSource(typeof(Issue2363_FixtureSource), nameof(Issue2363_FixtureSource.Environments))]
     public class Issue2363_Fixture
     {
         public Issue2363_Fixture(string environment)
@@ -476,8 +481,6 @@ namespace NUnit.TestData.TestFixtureSourceData
         public void PlainTest()
         {
         }
-
-        private static readonly object[] Environments = new object[] { "Firefox", "Chrome" };
     }
 
     public class Issue2363_NormalFixture
@@ -488,7 +491,7 @@ namespace NUnit.TestData.TestFixtureSourceData
         }
     }
 
-    [TestFixtureSource(nameof(Environments))]
+    [TestFixtureSource(typeof(Issue2363_FixtureSource), nameof(Issue2363_FixtureSource.Environments))]
     public class Issue2363_TheoryFixture
     {
         public Issue2363_TheoryFixture(string environment)
@@ -499,8 +502,6 @@ namespace NUnit.TestData.TestFixtureSourceData
         public void TheoryTest(bool value)
         {
         }
-
-        private static readonly object[] Environments = new object[] { "Firefox", "Chrome" };
     }
 
     public abstract class Issue2363_BaseFixture
@@ -515,12 +516,7 @@ namespace NUnit.TestData.TestFixtureSourceData
     {
     }
 
-    public class Issue2363_GenericFixtureSource
-    {
-        public static readonly object[] Environments = new object[] { "Firefox", "Chrome" };
-    }
-
-    [TestFixtureSource(typeof(Issue2363_GenericFixtureSource), nameof(Issue2363_GenericFixtureSource.Environments))]
+    [TestFixtureSource(typeof(Issue2363_FixtureSource), nameof(Issue2363_FixtureSource.Environments))]
     public class Issue2363_GenericFixture<T>
     {
         public Issue2363_GenericFixture(T environment)
@@ -535,7 +531,7 @@ namespace NUnit.TestData.TestFixtureSourceData
 
     public class Issue2363_OuterClass
     {
-        [TestFixtureSource(nameof(Environments))]
+        [TestFixtureSource(typeof(Issue2363_FixtureSource), nameof(Issue2363_FixtureSource.Environments))]
         public class NestedFixture
         {
             public NestedFixture(string environment)
@@ -546,8 +542,6 @@ namespace NUnit.TestData.TestFixtureSourceData
             public void ParameterizedTest(string value)
             {
             }
-
-            private static readonly object[] Environments = new object[] { "Firefox", "Chrome" };
         }
     }
 
