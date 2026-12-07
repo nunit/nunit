@@ -248,7 +248,7 @@ namespace NUnit.Framework.Tests.Attributes
         public void ParameterizedMethodSuiteFullNameIncludesFixtureArguments()
         {
             TestSuite suite = TestBuilder.MakeFixture(typeof(Issue2363_Fixture));
-            Assert.That(suite.Tests, Has.Count.EqualTo(2));
+            Assert.That(suite.Tests, Has.Count.EqualTo(Issue2363_FixtureSource.Environments.Length));
 
             foreach (var fixture in suite.Tests)
             {
@@ -264,7 +264,7 @@ namespace NUnit.Framework.Tests.Attributes
         public void TheoryMethodSuiteFullNameIncludesFixtureArguments()
         {
             TestSuite suite = TestBuilder.MakeFixture(typeof(Issue2363_TheoryFixture));
-            Assert.That(suite.Tests, Has.Count.EqualTo(2));
+            Assert.That(suite.Tests, Has.Count.EqualTo(Issue2363_FixtureSource.Environments.Length));
 
             using (Assert.EnterMultipleScope())
             {
@@ -329,7 +329,7 @@ namespace NUnit.Framework.Tests.Attributes
         {
             TestSuite suite = TestBuilder.MakeFixture(typeof(Issue2363_OuterClass.NestedFixture));
 
-            Assert.That(suite.Tests, Has.Count.EqualTo(2));
+            Assert.That(suite.Tests, Has.Count.EqualTo(Issue2363_FixtureSource.Environments.Length));
 
             using (Assert.EnterMultipleScope())
             {
@@ -352,8 +352,8 @@ namespace NUnit.Framework.Tests.Attributes
             TestSuite suite = TestBuilder.MakeFixture(fixtureType);
             var methodSuites = GetDescendants(suite).OfType<ParameterizedMethodSuite>().ToList();
 
-            // One parameterized method suite per fixture instance (two environments).
-            Assert.That(methodSuites, Has.Count.EqualTo(2));
+            // One parameterized method suite per fixture instance (one per environment).
+            Assert.That(methodSuites, Has.Count.EqualTo(Issue2363_FixtureSource.Environments.Length));
 
             using (Assert.EnterMultipleScope())
             {
