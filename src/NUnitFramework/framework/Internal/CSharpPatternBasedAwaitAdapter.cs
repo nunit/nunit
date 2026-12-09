@@ -22,6 +22,12 @@ namespace NUnit.Framework.Internal
             return GetShapeInfo(awaitableType)?.CreateAwaitAdapter(awaitable);
         }
 
+        public static AwaitAdapter Create(object awaitable, Type awaitableType)
+        {
+            return TryCreate(awaitable, awaitableType)
+                ?? throw new NotSupportedException($"Cannot await an object of type {awaitableType}.");
+        }
+
         public static bool IsAwaitable(Type awaitableType)
         {
             return GetShapeInfo(awaitableType) is not null;

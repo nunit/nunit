@@ -13,9 +13,9 @@ namespace NUnit.Framework.Internal
     internal static class TaskAwaitAdapter
     {
 #if !NETFRAMEWORK
-        [DynamicDependency(nameof(Task<object>.GetAwaiter), typeof(Task<>))]
-        [DynamicDependency(nameof(TaskAwaiter<object>.IsCompleted), typeof(TaskAwaiter<>))]
-        [DynamicDependency(nameof(TaskAwaiter<object>.GetResult), typeof(TaskAwaiter<>))]
+        [DynamicDependency(nameof(Task<>.GetAwaiter), typeof(Task<>))]
+        [DynamicDependency(nameof(TaskAwaiter<>.IsCompleted), typeof(TaskAwaiter<>))]
+        [DynamicDependency(nameof(TaskAwaiter<>.GetResult), typeof(TaskAwaiter<>))]
 #endif
         public static AwaitAdapter Create(Task task)
         {
@@ -38,8 +38,7 @@ namespace NUnit.Framework.Internal
                 // NativeAOT cannot generate GenericAdapter<T> for a runtime-only result type.
                 if (!RuntimeFeature.IsDynamicCodeSupported)
                 {
-                    return CSharpPatternBasedAwaitAdapter.TryCreate(task, genericTaskType)
-                        ?? throw new NotSupportedException($"Cannot await task of type {task.GetType()}.");
+                    return CSharpPatternBasedAwaitAdapter.Create(task, genericTaskType);
                 }
 #endif
 

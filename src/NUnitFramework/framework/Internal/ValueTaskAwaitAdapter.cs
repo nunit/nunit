@@ -17,9 +17,9 @@ namespace NUnit.Framework.Internal
         }
 
 #if !NETFRAMEWORK
-        [DynamicDependency(nameof(ValueTask<object>.GetAwaiter), typeof(ValueTask<>))]
-        [DynamicDependency(nameof(ValueTaskAwaiter<object>.IsCompleted), typeof(ValueTaskAwaiter<>))]
-        [DynamicDependency(nameof(ValueTaskAwaiter<object>.GetResult), typeof(ValueTaskAwaiter<>))]
+        [DynamicDependency(nameof(ValueTask<>.GetAwaiter), typeof(ValueTask<>))]
+        [DynamicDependency(nameof(ValueTaskAwaiter<>.IsCompleted), typeof(ValueTaskAwaiter<>))]
+        [DynamicDependency(nameof(ValueTaskAwaiter<>.GetResult), typeof(ValueTaskAwaiter<>))]
 #endif
         public static AwaitAdapter? TryCreate(object task)
         {
@@ -29,8 +29,7 @@ namespace NUnit.Framework.Internal
 #if !NETFRAMEWORK
                 if (!RuntimeFeature.IsDynamicCodeSupported)
                 {
-                    return CSharpPatternBasedAwaitAdapter.TryCreate(task)
-                        ?? throw new NotSupportedException($"Cannot await value task of type {taskType}.");
+                    return CSharpPatternBasedAwaitAdapter.Create(task, taskType);
                 }
 #endif
 
