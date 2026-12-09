@@ -80,7 +80,8 @@ namespace NUnit.Framework.Tests.Internal
             Assert.That(message, Is.EqualTo(
                 TextMessageWriter.Pfx_Expected + Q("\\x200E-\\x200E32\u066B768") + NL +
                 TextMessageWriter.Pfx_Actual + Q("\\x200E-\\x200E32\u066C768") + NL +
-                "  --------------------------^" + NL));
+                "  --------------------------^" + NL +
+                "  Differing characters: expected U+066B, but was U+066C" + NL));
         }
 
         [Test]
@@ -95,7 +96,8 @@ namespace NUnit.Framework.Tests.Internal
             Assert.That(message, Is.EqualTo(
                 TextMessageWriter.Pfx_Expected + Q("\\x200E\\x200E\\x200E\\x200E\\x200E\\x200E\\x200E\\x200E\\x200E768") + NL +
                 TextMessageWriter.Pfx_Actual + Q("\\x200E\\x200E\\x200E\\x200E\\x200E\\x200E\\x200E\\x200E1768") + NL +
-                "  -----------------------------------------------------------^" + NL));
+                "  -----------------------------------------------------------^" + NL +
+                "  Differing characters: expected U+200E, but was U+0031" + NL));
         }
 
         [Test]
@@ -197,6 +199,60 @@ namespace NUnit.Framework.Tests.Internal
                 TextMessageWriter.Pfx_Expected + "100 +/- 10.0d Percent" + NL +
                 TextMessageWriter.Pfx_Actual + "120" + NL +
                 TextMessageWriter.Pfx_Difference + "20.0d Percent" + NL));
+        }
+
+        [Test]
+        public void DisplayStringDifferences_AsciiMismatch_DoesNotDisplayCodePoints()
+        {
+            _writer.DisplayStringDifferences("cat", "bat", 0, false, false);
+
+            string expected =
+                "  Expected: \"cat\"" + NL +
+                "  But was:  \"bat\"" + NL +
+                "  -----------^" + NL;
+
+            Assert.That(_writer.ToString(), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void DisplayStringDifferences_NonAsciiMismatch_DisplaysCodePoints()
+        {
+            _writer.DisplayStringDifferences("\u200E-\u200E32\u066B768", "\u200E-\u200E32\u066C768", 5, false, false);
+
+            string expected =
+                "  Expected: \"\\x200E-\\x200E32\u066B768\"" + NL +
+                "  But was:  \"\\x200E-\\x200E32\u066C768\"" + NL +
+                "  --------------------------^" + NL +
+                "  Differing characters: expected U+066B, but was U+066C" + NL;
+
+            Assert.That(_writer.ToString(), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void DisplayStringDifferences_ControlOrInvisibleCharMismatch_DisplaysCodePoints()
+        {
+            _writer.DisplayStringDifferences("a\u00A0b", "a b", 1, false, false);
+
+            Assert.That(_writer.ToString(), Does.Contain("Differing characters: expected U+00A0, but was U+0020"));
+        }
+
+        [Test]
+        public void DisplayStringDifferences_ClippedNonAsciiMismatch_DisplaysCorrectCodePoints()
+        {
+            string expected = new string('a', 50) + "\u066B" + new string('b', 50);
+            string actual = new string('a', 50) + "\u066C" + new string('b', 50);
+
+            _writer.DisplayStringDifferences(expected, actual, 50, false, true);
+
+            Assert.That(_writer.ToString(), Does.Contain("Differing characters: expected U+066B, but was U+066C"));
+        }
+
+        [Test]
+        public void DisplayStringDifferences_EndOfStringWithNonAscii_DisplaysEndOfString()
+        {
+            _writer.DisplayStringDifferences("abc\u200E", "abc", 3, false, false);
+
+            Assert.That(_writer.ToString(), Does.Contain("Differing characters: expected U+200E, but was <end of string>"));
         }
 
         private string Q(string s)

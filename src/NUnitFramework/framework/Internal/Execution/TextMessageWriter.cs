@@ -173,10 +173,15 @@ namespace NUnit.Framework.Internal
         /// <inheritdoc/>
         public override void DisplayStringDifferences(string expected, string actual, int mismatchExpected, int mismatchActual, bool ignoreCase, bool ignoreWhiteSpace, bool clipping)
         {
+            string rawExpected = expected;
+            string rawActual = actual;
+            int rawMismatchExpected = mismatchExpected;
+            int rawMismatchActual = mismatchActual;
+
             // Maximum string we can display without truncating
             int maxDisplayLength = MaxLineLength
-                - PrefixLength // Allow for prefix
-                - 2;           // 2 quotation marks
+        - PrefixLength // Allow for prefix
+        - 2;           // 2 quotation marks
 
             if (clipping)
             {
@@ -206,6 +211,8 @@ namespace NUnit.Framework.Internal
             WriteActualLine(actual);
             if (mismatchActual >= 0)
                 WriteCaretLine(mismatchActual);
+
+            WriteMismatchCodePointsIfNeeded(rawExpected, rawActual, rawMismatchExpected, rawMismatchActual);
         }
         #endregion
 
@@ -335,6 +342,25 @@ namespace NUnit.Framework.Internal
         {
             // We subtract 2 for the initial 2 blanks and add back 1 for the initial quote
             WriteLine("  {0}^", new string('-', PrefixLength + mismatch - 2 + 1));
+        }
+
+        private void WriteMismatchCodePointsIfNeeded(string expected, string actual, int mismatchExpected, int mismatchActual)
+        {
+            if (mismatchExpected < 0 || mismatchActual < 0)
+                return;
+
+            bool isNonPrintableOrNonAsciiExpected = mismatchExpected < expected.Length &&
+                (expected[mismatchExpected] < 0x20 || expected[mismatchExpected] > 0x7E);
+            bool isNonPrintableOrNonAsciiActual = mismatchActual < actual.Length &&
+                (actual[mismatchActual] < 0x20 || actual[mismatchActual] > 0x7E);
+
+            if (!isNonPrintableOrNonAsciiExpected && !isNonPrintableOrNonAsciiActual)
+                return;
+
+            string expectedCodePoint = MsgUtils.FormatUnicodeCodePoint(expected, mismatchExpected);
+            string actualCodePoint = MsgUtils.FormatUnicodeCodePoint(actual, mismatchActual);
+
+            WriteLine($"  Differing characters: expected {expectedCodePoint}, but was {actualCodePoint}");
         }
         #endregion
     }

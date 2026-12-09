@@ -532,6 +532,31 @@ namespace NUnit.Framework.Constraints
         }
 
         /// <summary>
+        /// Formats the Unicode code point of the character at the specified index
+        /// </summary>
+        public static string FormatUnicodeCodePoint(string s, int index)
+        {
+            if (index < 0 || index >= s.Length)
+                return "<end of string>";
+
+            int codePoint;
+            if (char.IsHighSurrogate(s[index]) && index + 1 < s.Length && char.IsLowSurrogate(s[index + 1]))
+            {
+                codePoint = char.ConvertToUtf32(s, index);
+            }
+            else if (char.IsLowSurrogate(s[index]) && index > 0 && char.IsHighSurrogate(s[index - 1]))
+            {
+                codePoint = char.ConvertToUtf32(s, index - 1);
+            }
+            else
+            {
+                codePoint = s[index];
+            }
+
+            return $"U+{codePoint:X4}";
+        }
+
+        /// <summary>
         /// Converts any null characters in a string
         /// to their escaped representation.
         /// </summary>

@@ -305,8 +305,7 @@ namespace NUnit.Framework.Tests.Constraints
         [TestCase("\t", "\\t")]
         [TestCase("\t\n", "\\t\\n")]
         [TestCase("\\r\\n", "\\\\r\\\\n")]
-        // TODO: Figure out why this fails in Mono
-        //[TestCase("\0", "\\0")]
+        [TestCase("\0", "\\0")]
         [TestCase("\a", "\\a")]
         [TestCase("\b", "\\b")]
         [TestCase("\f", "\\f")]
@@ -336,6 +335,18 @@ namespace NUnit.Framework.Tests.Constraints
         public static void EscapeNullCharInString()
         {
             Assert.That(MsgUtils.EscapeControlChars("\0"), Is.EqualTo("\\0"));
+        }
+
+        [TestCase("abc", 0, "U+0061")]
+        [TestCase("\u200E-\u200E32\u066B768", 0, "U+200E")]
+        [TestCase("\u200E-\u200E32\u066B768", 5, "U+066B")]
+        [TestCase("\U0001F600", 0, "U+1F600")]
+        [TestCase("\U0001F600", 1, "U+1F600")]
+        [TestCase("abc", 3, "<end of string>")]
+        [TestCase("abc", -1, "<end of string>")]
+        public static void FormatUnicodeCodePoint(string input, int index, string expected)
+        {
+            Assert.That(MsgUtils.FormatUnicodeCodePoint(input, index), Is.EqualTo(expected));
         }
 
         #endregion
