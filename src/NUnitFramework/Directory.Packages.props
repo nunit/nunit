@@ -7,7 +7,7 @@
   <ItemGroup Condition="'$(TargetFramework)' == 'net462'">
     <PackageVersion Include="System.Memory" Version="4.6.3" />
     <PackageVersion Include="System.ValueTuple" Version="4.6.2" />
-    <PackageVersion Include="System.Collections.Immutable" Version="11.0.0" />
+    <PackageVersion Include="System.Collections.Immutable" Version="11.0.1" />
   </ItemGroup>
   <!-- Build tooling -->
   <ItemGroup>
@@ -16,7 +16,7 @@
   <!-- General Packages -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
-    <PackageVersion Include="FSharp.Core" Version="11.0.101" />
+    <PackageVersion Include="FSharp.Core" Version="11.0.102" />
   </ItemGroup>
   <ItemGroup>
     <PackageVersion Include="NUnit3TestAdapter" Version="6.4.0" />
@@ -26,7 +26,7 @@
     <PackageVersion Include="IsExternalInit" Version="1.0.3" />
     <PackageVersion Include="Nullable" Version="1.3.1" />
     <PackageVersion Include="System.Threading.Tasks.Extensions" Version="4.6.3" />
-    <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.1" />
     <PackageVersion Include="TunnelVisionLabs.ReferenceAssemblyAnnotator" Version="1.0.0-alpha.160" />
   </ItemGroup>
   <!-- Analyzers -->
