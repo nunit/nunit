@@ -81,17 +81,46 @@ namespace NUnit.Framework.Tests.Constraints
             Assert.That(result.IsSuccess, Is.False, $"{actual} should not be unique after ignoring line ending format");
         }
 
+        [TestCaseSource(nameof(DistinctCharData))]
+        public void DistinctCharsRemainUniqueWithAllIgnoreModifiers(IEnumerable actual)
+        {
+            Assert.That(actual, Is.Unique.IgnoreCase.IgnoreWhiteSpace.IgnoreLineEndingFormat);
+        }
+
+        [Test]
+        public void UntypedCharsWithNullCanBeCheckedWithoutModifiers()
+        {
+            Assert.That(new SimpleObjectCollection('a', null, 'A'), Is.Unique);
+        }
+
+        private static readonly object[] DistinctCharData =
+        {
+            new object[] { new[] { 'a', 'b', ' ' } },
+            new object[] { new char?[] { 'a', null, 'b', ' ', '\0' } },
+            new object[] { new SimpleObjectCollection('a', null, 'b', ' ') }
+        };
+
         private static readonly object[] IgnoreCaseData =
         {
             new object[] { new SimpleObjectCollection("x", "y", "z", "Z") },
             new object[] { new[] { 'A', 'B', 'C', 'c' } },
+            new object[] { new char?[] { 'A', null, 'C', 'c' } },
+            new object[] { new SimpleObjectCollection('A', null, 'C', 'c') },
+            new object[] { new[] { '\u00E9', '\u00C9' } }, // e with acute accent
+            new object[] { new[] { '\u03C3', '\u03A3' } }, // Greek sigma
+            new object?[] { new char?[] { null, null } },
             new object[] { new[] { "a", "b", "c", "C" } }
         };
 
         private static readonly object[] IgnoreWhiteSpaceData =
         {
             new object[] { new SimpleObjectCollection("x", "y", "z", " z ") },
-            new object[] { new[] { "a", "b", "c", " c " } }
+            new object[] { new[] { "a", "b", "c", " c " } },
+            new object[] { new[] { 'a', ' ', '\t' } },
+            new object[] { new char?[] { 'a', null, ' ', '\t' } },
+            new object[] { new SimpleObjectCollection('a', ' ', '\t') },
+            new object[] { new SimpleObjectCollection('a', null, ' ', '\t') },
+            new object[] { new[] { '\r', ' ' } }
         };
 
         private static readonly object[] IgnoreLineEndingFormatData =
@@ -102,6 +131,9 @@ namespace NUnit.Framework.Tests.Constraints
             new object[] { new[] { "a", "b", "\nc", "\rc" } },
             new object[] { new[] { "a", "b", "\rc", "\r\nc" } },
             new object[] { new[] { "a", "b", "\r\nc", "\nc" } },
+            new object[] { new[] { 'a', '\r', '\n' } },
+            new object[] { new char?[] { 'a', null, '\r', '\n' } },
+            new object[] { new SimpleObjectCollection('a', null, '\r', '\n') },
         ];
 
         private static readonly object[] IgnoreCaseIgnoreLineEndingFormatData =
@@ -119,7 +151,9 @@ namespace NUnit.Framework.Tests.Constraints
             new object[] { new[] { 1, 2, 3, 2 }, new[] { 2 } },
             new object[] { new[] { 2, 1, 2, 3, 2 }, new[] { 2 } },
             new object[] { new[] { 2, 1, 2, 3, 3 }, new[] { 2, 3 } },
-            new object[] { new[] { "x", null, "x" }, new[] { "x" } }
+            new object[] { new[] { "x", null, "x" }, new[] { "x" } },
+            new object[] { new char?[] { 'a', 'b', 'A' }, new char?[] { 'A' } },
+            new object[] { new List<char?> { 'a', null, 'A' }, new char?[] { 'A' } }
         };
         private static readonly IEnumerable<int> Range = Enumerable.Range(0, 10000);
         private static readonly TestCaseData[] PerformanceDataFastPath =
