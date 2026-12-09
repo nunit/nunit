@@ -4,6 +4,7 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using NUnit.Framework.Interfaces;
 using NUnitLite;
 
 namespace NUnit.Framework.NativeAotTests
@@ -30,10 +31,12 @@ namespace NUnit.Framework.NativeAotTests
                 return exitCode;
 
             ResultSummary? summary = runner.Summary;
-            if (summary is null || summary.TestCount != ExpectedTestCount || summary.PassCount != ExpectedTestCount)
+            if (summary is null || summary.ResultState.Status != TestStatus.Passed ||
+                summary.TestCount != ExpectedTestCount || summary.PassCount != ExpectedTestCount)
             {
                 Console.Error.WriteLine($"Expected all {ExpectedTestCount} NativeAOT regression cases to pass; " +
-                    $"discovered {summary?.TestCount ?? 0}, passed {summary?.PassCount ?? 0}.");
+                    $"discovered {summary?.TestCount ?? 0}, passed {summary?.PassCount ?? 0}, " +
+                    $"overall result {summary?.ResultState.ToString() ?? "missing"}.");
                 return 1;
             }
 

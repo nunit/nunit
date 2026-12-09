@@ -14,37 +14,17 @@ namespace NUnit.Framework.NativeAotTests
     [NonParallelizable]
     public sealed class AsyncTests
     {
-        private int _threadId;
-
         [OneTimeSetUp]
-        public async Task OneTimeSetUp()
-        {
-            _threadId = Environment.CurrentManagedThreadId;
-            await Task.Yield();
-            Assert.That(Environment.CurrentManagedThreadId, Is.EqualTo(_threadId));
-        }
+        public Task OneTimeSetUp() => AssertSynchronizationContextIsPreservedAsync();
 
         [SetUp]
-        public async Task SetUp()
-        {
-            Assert.That(Environment.CurrentManagedThreadId, Is.EqualTo(_threadId));
-            await Task.Yield();
-            Assert.That(Environment.CurrentManagedThreadId, Is.EqualTo(_threadId));
-        }
+        public Task SetUp() => AssertSynchronizationContextIsPreservedAsync();
 
         [TearDown]
-        public async Task TearDown()
-        {
-            await Task.Yield();
-            Assert.That(Environment.CurrentManagedThreadId, Is.EqualTo(_threadId));
-        }
+        public Task TearDown() => AssertSynchronizationContextIsPreservedAsync();
 
         [OneTimeTearDown]
-        public async Task OneTimeTearDown()
-        {
-            await Task.Yield();
-            Assert.That(Environment.CurrentManagedThreadId, Is.EqualTo(_threadId));
-        }
+        public Task OneTimeTearDown() => AssertSynchronizationContextIsPreservedAsync();
 
         [Test]
         public void Synchronous()
@@ -53,11 +33,7 @@ namespace NUnit.Framework.NativeAotTests
         }
 
         [Test]
-        public async Task Asynchronous()
-        {
-            await Task.Yield();
-            Assert.That(Environment.CurrentManagedThreadId, Is.EqualTo(_threadId));
-        }
+        public Task Asynchronous() => AssertSynchronizationContextIsPreservedAsync();
 
         [Test]
         public Task CompletedTask()
@@ -104,8 +80,7 @@ namespace NUnit.Framework.NativeAotTests
         [Test]
         public async ValueTask AsynchronousValueTask()
         {
-            await Task.Yield();
-            Assert.That(Environment.CurrentManagedThreadId, Is.EqualTo(_threadId));
+            await AssertSynchronizationContextIsPreservedAsync();
         }
 
         [TestCase(2, ExpectedResult = 4)]
@@ -205,6 +180,15 @@ namespace NUnit.Framework.NativeAotTests
         public void GenericValueType<T>(T input)
         {
             Assert.That(input, Is.EqualTo(42));
+        }
+
+        // [SingleThreaded] makes NUnit install a SynchronizationContext, which must be used for continuations.
+        private static async Task AssertSynchronizationContextIsPreservedAsync()
+        {
+            var context = SynchronizationContext.Current;
+            Assert.That(context, Is.Not.Null);
+            await Task.Yield();
+            Assert.That(SynchronizationContext.Current, Is.SameAs(context));
         }
 
         private static object[] Data => new object[] { new object[] { 2, 4 } };
