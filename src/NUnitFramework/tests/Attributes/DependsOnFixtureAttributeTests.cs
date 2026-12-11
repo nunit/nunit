@@ -111,6 +111,31 @@ namespace NUnit.Framework.Tests.Attributes
         }
 
         [Test]
+        public void DependentFixtureSkippedByFailedDependencySkipsNestedTestCasesWithEvents()
+        {
+            var suite = new TestSuite("dummy").Containing(typeof(FixtureDependencyAfterFailingParameterized), typeof(FixtureDependencyBeforeFailing));
+            var listener = new RecordingListener();
+            var work = TestBuilder.CreateWorkItem(suite);
+            work.Context.Listener = listener;
+
+            var result = TestBuilder.ExecuteWorkItem(work);
+
+            const string fixture = nameof(FixtureDependencyAfterFailingParameterized);
+            const string method = nameof(FixtureDependencyAfterFailingParameterized.AfterFailingDependencyCase);
+            var fixtureResult = result.Children.Single(x => x.Name == fixture);
+            var methodResult = fixtureResult.Children.Single();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(listener.Events.Where(e => e.EndsWith(fixture, StringComparison.Ordinal) || e.Contains(method, StringComparison.Ordinal)),
+                    Is.EqualTo([$"Finished Skipped {method}(1)", $"Finished Skipped {method}(2)", $"Finished Skipped {method}", $"Finished Skipped {fixture}"]));
+                Assert.That(methodResult.Name, Is.EqualTo(method));
+                Assert.That(methodResult.Children.Select(x => x.Name), Is.EqualTo([$"{method}(1)", $"{method}(2)"]));
+                Assert.That(methodResult.SkipCount, Is.EqualTo(2));
+                Assert.That(fixtureResult.SkipCount, Is.EqualTo(2));
+            }
+        }
+
+        [Test]
         public void DependentTestIsNotRunnableIfDependencyAbsent()
         {
             var suite = new TestSuite("dummy").Containing(typeof(FixtureDependencyAfter));
