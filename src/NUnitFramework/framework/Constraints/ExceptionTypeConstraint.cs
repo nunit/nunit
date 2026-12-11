@@ -26,7 +26,9 @@ namespace NUnit.Framework.Constraints
         {
             ConstraintUtils.RequireActual<Exception>(actual, nameof(actual), allowNull: true);
 
-            return new ExceptionTypeConstraintResult(this, actual, GetActualType(actual), Matches(actual));
+            Type? actualType = actual?.GetType();
+
+            return new ExceptionTypeConstraintResult(this, actual, actualType, Matches(actualType, actual));
         }
     }
 

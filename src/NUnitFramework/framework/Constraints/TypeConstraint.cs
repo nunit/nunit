@@ -1,6 +1,7 @@
 // Copyright (c) Charlie Poole, Rob Prouse and Contributors. MIT License - see LICENSE.txt
 
 using System;
+using NUnit.Framework.Internal;
 
 namespace NUnit.Framework.Constraints
 {
@@ -24,29 +25,52 @@ namespace NUnit.Framework.Constraints
         public override string Description { get; }
 
         /// <summary>
+        /// Gets a value indicating whether union member types are used for the actula value.
+        /// </summary>
+        protected virtual bool UseUnionMember => true;
+
+        /// <summary>
         /// Applies the constraint to an actual value, returning a ConstraintResult.
         /// </summary>
         /// <param name="actual">The value to be tested</param>
         /// <returns>A ConstraintResult</returns>
         public override ConstraintResult ApplyTo<TActual>(TActual actual)
         {
+            Type? actualType;
+            bool success;
+            if (UseUnionMember && UnionHelper.TryGetUnionValue(actual, out var unionValue))
+            {
+                actualType = unionValue?.GetType();
+                success = Matches(actualType, unionValue);
+            }
+            else
+            {
+                actualType = actual?.GetType();
+                success = Matches(actualType, actual);
+            }
+
             if (actual is Exception)
-                return new ConstraintResult(this, actual, Matches(actual));
+                return new ConstraintResult(this, actual, success);
 
-            return new ConstraintResult(this, actual?.GetType(), Matches(actual));
+            return new ConstraintResult(this, actualType, success);
         }
 
-        private protected static Type? GetActualType<TActual>(TActual? actual)
-        {
-            return actual?.GetType();
-        }
+        /// <summary>
+        /// Apply the constraint to an actual value, returning true if it succeeds
+        /// </summary>
+        /// <param name="actualType">The real type of <paramref name="actual"/>.</param>
+        /// <param name="actual">The actual argument</param>
+        /// <returns>True if the constraint succeeds, otherwise false.</returns>
+        protected virtual bool Matches<TActual>(Type? actualType, TActual actual)
+            => Matches(actual);
 
         /// <summary>
         /// Apply the constraint to an actual value, returning true if it succeeds
         /// </summary>
         /// <param name="actual">The actual argument</param>
         /// <returns>True if the constraint succeeds, otherwise false.</returns>
-        protected abstract bool Matches<TActual>(TActual actual);
+        protected virtual bool Matches<TActual>(TActual actual)
+            => throw new NotImplementedException("Derived classes must implement Matches<TActual>(TActual actual) or Matches<TActual>(Type actualType, TActual actual).");
 
         /// <inheritdoc />
         protected override string GetStringRepresentation()
@@ -94,18 +118,33 @@ namespace NUnit.Framework.Constraints
         public override string Description { get; }
 
         /// <summary>
+        /// Gets a value indicating whether union member types are used for the actual value.
+        /// </summary>
+        protected virtual bool UseUnionMember => true;
+
+        /// <summary>
         /// Applies the constraint to an actual value, returning a ConstraintResult.
         /// </summary>
         /// <param name="actual">The value to be tested</param>
         /// <returns>A ConstraintResult</returns>
         public override ConstraintResult ApplyTo<TActual>(TActual actual)
         {
-            actualType = actual?.GetType();
+            object? actualValue;
+            if (UseUnionMember && UnionHelper.TryGetUnionValue(actual, out var unionValue))
+            {
+                actualType = unionValue?.GetType();
+                actualValue = unionValue;
+            }
+            else
+            {
+                actualType = actual?.GetType();
+                actualValue = actual;
+            }
 
-            if (actual is Exception)
-                return new ConstraintResult(this, actual, Matches(actual));
+            if (actualValue is Exception)
+                return new ConstraintResult(this, actual, Matches(actualValue));
 
-            return new ConstraintResult(this, actualType, Matches(actual));
+            return new ConstraintResult(this, actualType, Matches(actualValue));
         }
 
         /// <summary>

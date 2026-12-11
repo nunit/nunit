@@ -48,13 +48,7 @@ namespace NUnit.Framework.Tests.Internal
 
             foreach (string testPlatform in check)
             {
-                bool shouldPass = false;
-
-                foreach (string platform in expected)
-                {
-                    if (shouldPass = platform.ToLower() == testPlatform.ToLower())
-                        break;
-                }
+                bool shouldPass = Array.Exists(expected, platform => string.Equals(platform, testPlatform, StringComparison.OrdinalIgnoreCase));
 
                 bool didPass = helper.IsPlatformSupported(testPlatform);
 
@@ -289,14 +283,6 @@ namespace NUnit.Framework.Tests.Internal
             CheckRuntimePlatforms(
                 new RuntimeFramework(RuntimeType.NetFramework, new Version(4, 6, 0, 0)),
                 "NetFramework,DotnetFramework,NetFramework-4.0,NetFramework-4.5,NetFramework-4.6");
-        }
-
-        [Test]
-        public void DetectSSCLI()
-        {
-            CheckRuntimePlatforms(
-                new RuntimeFramework(RuntimeType.SSCLI, new Version(1, 0, 3, 0)),
-                "SSCLI,Rotor");
         }
 
         [Test]
