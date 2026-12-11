@@ -349,18 +349,25 @@ namespace NUnit.Framework.Internal
             if (mismatchExpected < 0 || mismatchActual < 0)
                 return;
 
-            bool isNonPrintableOrNonAsciiExpected = mismatchExpected < expected.Length &&
-                (expected[mismatchExpected] < 0x20 || expected[mismatchExpected] > 0x7E);
-            bool isNonPrintableOrNonAsciiActual = mismatchActual < actual.Length &&
-                (actual[mismatchActual] < 0x20 || actual[mismatchActual] > 0x7E);
-
-            if (!isNonPrintableOrNonAsciiExpected && !isNonPrintableOrNonAsciiActual)
+            if (!IsNonPrintableOrNonAscii(expected, mismatchExpected) &&
+                !IsNonPrintableOrNonAscii(actual, mismatchActual))
+            {
                 return;
+            }
 
             string expectedCodePoint = MsgUtils.FormatUnicodeCodePoint(expected, mismatchExpected);
             string actualCodePoint = MsgUtils.FormatUnicodeCodePoint(actual, mismatchActual);
 
             WriteLine($"  Differing characters: expected {expectedCodePoint}, but was {actualCodePoint}");
+        }
+
+        private static bool IsNonPrintableOrNonAscii(string s, int index)
+        {
+            if (index < 0 || index >= s.Length)
+                return false;
+
+            char c = s[index];
+            return c < 0x20 || c > 0x7E;
         }
         #endregion
     }

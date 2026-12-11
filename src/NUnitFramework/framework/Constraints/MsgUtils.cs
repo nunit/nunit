@@ -525,7 +525,7 @@ namespace NUnit.Framework.Constraints
                 default:
                     if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.Format)
                     {
-                        return $"\\x{(int)c:X4}";
+                        return $"\\u{(int)c:X4}";
                     }
                     return null;
             }
@@ -553,7 +553,7 @@ namespace NUnit.Framework.Constraints
                 codePoint = s[index];
             }
 
-            return $"U+{codePoint:X4}";
+            return codePoint > 0xFFFF ? $"\\U{codePoint:X8}" : $"\\u{codePoint:X4}";
         }
 
         /// <summary>

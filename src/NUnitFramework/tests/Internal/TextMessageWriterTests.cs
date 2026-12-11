@@ -78,10 +78,10 @@ namespace NUnit.Framework.Tests.Internal
             string message = _writer.ToString();
 
             Assert.That(message, Is.EqualTo(
-                TextMessageWriter.Pfx_Expected + Q("\\x200E-\\x200E32\u066B768") + NL +
-                TextMessageWriter.Pfx_Actual + Q("\\x200E-\\x200E32\u066C768") + NL +
+                TextMessageWriter.Pfx_Expected + Q("\\u200E-\\u200E32\u066B768") + NL +
+                TextMessageWriter.Pfx_Actual + Q("\\u200E-\\u200E32\u066C768") + NL +
                 "  --------------------------^" + NL +
-                "  Differing characters: expected U+066B, but was U+066C" + NL));
+                "  Differing characters: expected \\u066B, but was \\u066C" + NL));
         }
 
         [Test]
@@ -94,10 +94,10 @@ namespace NUnit.Framework.Tests.Internal
             string message = _writer.ToString();
 
             Assert.That(message, Is.EqualTo(
-                TextMessageWriter.Pfx_Expected + Q("\\x200E\\x200E\\x200E\\x200E\\x200E\\x200E\\x200E\\x200E\\x200E768") + NL +
-                TextMessageWriter.Pfx_Actual + Q("\\x200E\\x200E\\x200E\\x200E\\x200E\\x200E\\x200E\\x200E1768") + NL +
+                TextMessageWriter.Pfx_Expected + Q("\\u200E\\u200E\\u200E\\u200E\\u200E\\u200E\\u200E\\u200E\\u200E768") + NL +
+                TextMessageWriter.Pfx_Actual + Q("\\u200E\\u200E\\u200E\\u200E\\u200E\\u200E\\u200E\\u200E1768") + NL +
                 "  -----------------------------------------------------------^" + NL +
-                "  Differing characters: expected U+200E, but was U+0031" + NL));
+                "  Differing characters: expected \\u200E, but was \\u0031" + NL));
         }
 
         [Test]
@@ -220,10 +220,10 @@ namespace NUnit.Framework.Tests.Internal
             _writer.DisplayStringDifferences("\u200E-\u200E32\u066B768", "\u200E-\u200E32\u066C768", 5, false, false);
 
             string expected =
-                "  Expected: \"\\x200E-\\x200E32\u066B768\"" + NL +
-                "  But was:  \"\\x200E-\\x200E32\u066C768\"" + NL +
+                "  Expected: \"\\u200E-\\u200E32\u066B768\"" + NL +
+                "  But was:  \"\\u200E-\\u200E32\u066C768\"" + NL +
                 "  --------------------------^" + NL +
-                "  Differing characters: expected U+066B, but was U+066C" + NL;
+                "  Differing characters: expected \\u066B, but was \\u066C" + NL;
 
             Assert.That(_writer.ToString(), Is.EqualTo(expected));
         }
@@ -233,7 +233,7 @@ namespace NUnit.Framework.Tests.Internal
         {
             _writer.DisplayStringDifferences("a\u00A0b", "a b", 1, false, false);
 
-            Assert.That(_writer.ToString(), Does.Contain("Differing characters: expected U+00A0, but was U+0020"));
+            Assert.That(_writer.ToString(), Does.Contain("Differing characters: expected \\u00A0, but was \\u0020"));
         }
 
         [Test]
@@ -244,7 +244,7 @@ namespace NUnit.Framework.Tests.Internal
 
             _writer.DisplayStringDifferences(expected, actual, 50, false, true);
 
-            Assert.That(_writer.ToString(), Does.Contain("Differing characters: expected U+066B, but was U+066C"));
+            Assert.That(_writer.ToString(), Does.Contain("Differing characters: expected \\u066B, but was \\u066C"));
         }
 
         [Test]
@@ -252,7 +252,15 @@ namespace NUnit.Framework.Tests.Internal
         {
             _writer.DisplayStringDifferences("abc\u200E", "abc", 3, false, false);
 
-            Assert.That(_writer.ToString(), Does.Contain("Differing characters: expected U+200E, but was <end of string>"));
+            Assert.That(_writer.ToString(), Does.Contain("Differing characters: expected \\u200E, but was <end of string>"));
+        }
+
+        [Test]
+        public void DisplayStringDifferences_SurrogatePairMismatch_DisplaysSupplementaryCodePoints()
+        {
+            _writer.DisplayStringDifferences("a\U0001F600b", "a\U0001F601b", 1, false, false);
+
+            Assert.That(_writer.ToString(), Does.Contain("Differing characters: expected \\U0001F600, but was \\U0001F601"));
         }
 
         private string Q(string s)
