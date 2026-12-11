@@ -85,6 +85,42 @@ namespace NUnit.Framework.Tests.Attributes
         }
 
         [Test]
+        public void DependentTestSkippedByFailedDependencySendsFinishedEvent()
+        {
+            var listener = new RecordingListener();
+            var work = TestBuilder.CreateWorkItem(typeof(MethodDependencyFailing));
+            work.Context.Listener = listener;
+
+            TestBuilder.ExecuteWorkItem(work);
+
+            const string after = nameof(MethodDependencyFailing.AfterFailing);
+            Assert.That(listener.Events.Where(e => e.EndsWith(after, StringComparison.Ordinal)),
+                Is.EqualTo([$"Finished Skipped {after}"]));
+        }
+
+        [Test]
+        public void DependentParameterizedTestSkippedByFailedDependencyKeepsCasesUnderItsSuite()
+        {
+            var listener = new RecordingListener();
+            var work = TestBuilder.CreateWorkItem(typeof(MethodDependencyFailingParameterized));
+            work.Context.Listener = listener;
+
+            var result = TestBuilder.ExecuteWorkItem(work);
+
+            const string after = nameof(MethodDependencyFailingParameterized.AfterFailing);
+            var suiteResult = result.Children.Single(x => x.Name == after);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(result.Children.Select(x => x.Name), Is.EquivalentTo([nameof(MethodDependencyFailingParameterized.BeforeFailing), after]));
+                Assert.That(suiteResult.Children.Select(x => x.Name), Is.EqualTo([$"{after}(1)", $"{after}(2)"]));
+                Assert.That(suiteResult.SkipCount, Is.EqualTo(2));
+                Assert.That(result.SkipCount, Is.EqualTo(2));
+                Assert.That(listener.Events.Where(e => e.Contains(after, StringComparison.Ordinal)),
+                    Is.EqualTo([$"Finished Skipped {after}(1)", $"Finished Skipped {after}(2)", $"Finished Skipped {after}"]));
+            }
+        }
+
+        [Test]
         public void DependentTestsAreOrderedWhenDependenciesFork()
         {
             var work = TestBuilder.CreateWorkItem(typeof(MethodDependencyFork)) as CompositeWorkItem;

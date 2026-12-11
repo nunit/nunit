@@ -45,6 +45,24 @@ namespace NUnit.TestData
     }
 
     [TestFixture]
+    public class MethodDependencyFailingParameterized
+    {
+        [Test]
+        public void BeforeFailing()
+        {
+            Assert.Fail("Intentional failure for method dependency behavior testing");
+        }
+
+        [DependsOnTest(nameof(BeforeFailing))]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void AfterFailing(int value)
+        {
+            Assert.That(value, Is.Positive);
+        }
+    }
+
+    [TestFixture]
     public class MethodDependencyFork
     {
         [Test]
