@@ -215,8 +215,8 @@ namespace NUnit.Framework.Tests.Internal
             _writer.DisplayStringDifferences("cat", "bat", 0, false, false);
 
             string expected =
-                "  Expected: \"cat\"" + NL +
-                "  But was:  \"bat\"" + NL +
+                TextMessageWriter.Pfx_Expected + Q("cat") + NL +
+                TextMessageWriter.Pfx_Actual + Q("bat") + NL +
                 "  -----------^" + NL;
 
             Assert.That(_writer.ToString(), Is.EqualTo(expected));
@@ -228,8 +228,8 @@ namespace NUnit.Framework.Tests.Internal
             _writer.DisplayStringDifferences("\u200E-\u200E32\u066B768", "\u200E-\u200E32\u066C768", 5, false, false);
 
             string expected =
-                "  Expected: \"\\u200E-\\u200E32\u066B768\"" + NL +
-                "  But was:  \"\\u200E-\\u200E32\u066C768\"" + NL +
+                TextMessageWriter.Pfx_Expected + Q("\\u200E-\\u200E32\u066B768") + NL +
+                TextMessageWriter.Pfx_Actual + Q("\\u200E-\\u200E32\u066C768") + NL +
                 "  --------------------------^" + NL +
                 "  Differing characters: expected \\u066B, but was \\u066C" + NL;
 
