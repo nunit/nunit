@@ -77,6 +77,18 @@ namespace NUnit.TestData
     }
 
     [TestFixture]
+    [DependsOnFixture(typeof(FixtureDependencyBeforeFailing))]
+    public class FixtureDependencyAfterFailingParameterized
+    {
+        [TestCase(1)]
+        [TestCase(2)]
+        public void AfterFailingDependencyCase(int value)
+        {
+            Assert.That(value, Is.Positive);
+        }
+    }
+
+    [TestFixture]
     [DependsOnFixture(typeof(FixtureDependencyBeforeFailing), AllowFailure = true)]
     public class FixtureDependencyAfterFailingAllowed
     {
