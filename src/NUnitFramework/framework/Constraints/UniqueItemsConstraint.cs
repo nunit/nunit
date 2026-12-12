@@ -166,7 +166,7 @@ namespace NUnit.Framework.Constraints
         // own Equals and GetHashCode give the same answer as NUnitEqualityComparer under the current modifiers.
         private bool IsTypeSafeForFastPath(Type? type)
         {
-            if (type is null || !type.IsSealed || IsHandledSpeciallyByNUnit(type))
+            if (type is null || !type.IsSealed || IsHandledSpeciallyByNUnit(type) || IsAffectedByDefaultFloatingPointTolerance(type))
                 return false;
 
             type = Nullable.GetUnderlyingType(type) ?? type;
@@ -185,6 +185,14 @@ namespace NUnit.Framework.Constraints
         private bool IsPartSafeForFastPath(Type part)
         {
             return (!part.IsStringOrChar() || !(IgnoringCase || IgnoringWhiteSpace || IgnoringLineEndingFormat)) && IsTypeSafeForFastPath(part);
+        }
+
+        // The fast path compares with EqualityComparer<T>.Default, which ignores DefaultFloatingPointTolerance.
+        // Decimal is not affected: the default tolerance only applies to binary floating point.
+        private static bool IsAffectedByDefaultFloatingPointTolerance(Type type)
+        {
+            return Numerics.IsBinaryFloatingPoint(Nullable.GetUnderlyingType(type) ?? type)
+                && TestExecutionContext.CurrentContext.DefaultFloatingPointTolerance is { IsUnsetOrDefault: false };
         }
 
         private static readonly MethodInfo ItemsUniqueMethod =
