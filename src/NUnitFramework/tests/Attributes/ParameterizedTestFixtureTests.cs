@@ -152,6 +152,24 @@ namespace NUnit.Framework.Tests.Attributes
             Assert.That(testcase.Name, Is.EqualTo("MethodWithParams(10,20)"));
             Assert.That(testcase.FullName, Is.EqualTo(instance.FullName + ".MethodWithParams(10,20)"));
         }
+
+        [Test]
+        public void ParameterizedMethodSuiteFullNameIncludesTestFixtureArguments()
+        {
+            Assert.That(_fixture.Tests, Has.Count.EqualTo(2));
+
+            using (Assert.EnterMultipleScope())
+            {
+                foreach (var instance in _fixture.Tests)
+                {
+                    var methodSuite = instance.Tests.OfType<ParameterizedMethodSuite>().Single();
+
+                    Assert.That(
+                        methodSuite.FullName,
+                        Is.EqualTo(instance.FullName + "." + nameof(NUnit.TestData.ParameterizedTestFixture.MethodWithParams)));
+                }
+            }
+        }
     }
 
     public class AnotherParameterizedTestFixtureNamingTests

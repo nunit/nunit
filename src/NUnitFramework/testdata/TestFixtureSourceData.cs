@@ -460,6 +460,91 @@ namespace NUnit.TestData.TestFixtureSourceData
 
     #endregion
 
+    public static class Issue2363_FixtureSource
+    {
+        public static readonly string[] Environments = ["Firefox", "Chrome"];
+    }
+
+    [TestFixtureSource(typeof(Issue2363_FixtureSource), nameof(Issue2363_FixtureSource.Environments))]
+    public class Issue2363_Fixture
+    {
+        public Issue2363_Fixture(string environment)
+        {
+        }
+
+        [TestCase("a")]
+        public void ParameterizedTest(string value)
+        {
+        }
+
+        [Test]
+        public void PlainTest()
+        {
+        }
+    }
+
+    public class Issue2363_NormalFixture
+    {
+        [TestCase("a")]
+        public void ParameterizedTest(string value)
+        {
+        }
+    }
+
+    [TestFixtureSource(typeof(Issue2363_FixtureSource), nameof(Issue2363_FixtureSource.Environments))]
+    public class Issue2363_TheoryFixture
+    {
+        public Issue2363_TheoryFixture(string environment)
+        {
+        }
+
+        [Theory]
+        public void TheoryTest(bool value)
+        {
+        }
+    }
+
+    public abstract class Issue2363_BaseFixture
+    {
+        [TestCase("a")]
+        public void InheritedParameterizedTest(string value)
+        {
+        }
+    }
+
+    public class Issue2363_DerivedFixture : Issue2363_BaseFixture
+    {
+    }
+
+    [TestFixtureSource(typeof(Issue2363_FixtureSource), nameof(Issue2363_FixtureSource.Environments))]
+    public class Issue2363_GenericFixture<T>
+    {
+        public Issue2363_GenericFixture(T environment)
+        {
+        }
+
+        [TestCase("a")]
+        public void ParameterizedTest(string value)
+        {
+        }
+    }
+
+    public class Issue2363_OuterClass
+    {
+        [TestFixtureSource(typeof(Issue2363_FixtureSource), nameof(Issue2363_FixtureSource.Environments))]
+        public class NestedFixture
+        {
+            public NestedFixture(string environment)
+            {
+            }
+
+            [TestCase("a")]
+            public void ParameterizedTest(string value)
+            {
+            }
+        }
+    }
+
     [TestFixture]
     public abstract class Issue1118_Root
     {
