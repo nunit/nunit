@@ -81,17 +81,46 @@ namespace NUnit.Framework.Tests.Constraints
             Assert.That(result.IsSuccess, Is.False, $"{actual} should not be unique after ignoring line ending format");
         }
 
+        [TestCaseSource(nameof(DistinctCharData))]
+        public void DistinctCharsRemainUniqueWithAllIgnoreModifiers(IEnumerable actual)
+        {
+            Assert.That(actual, Is.Unique.IgnoreCase.IgnoreWhiteSpace.IgnoreLineEndingFormat);
+        }
+
+        [Test]
+        public void UntypedCharsWithNullCanBeCheckedWithoutModifiers()
+        {
+            Assert.That(new SimpleObjectCollection('a', null, 'A'), Is.Unique);
+        }
+
+        private static readonly object[] DistinctCharData =
+        {
+            new object[] { new[] { 'a', 'b', ' ' } },
+            new object[] { new char?[] { 'a', null, 'b', ' ', '\0' } },
+            new object[] { new SimpleObjectCollection('a', null, 'b', ' ') }
+        };
+
         private static readonly object[] IgnoreCaseData =
         {
             new object[] { new SimpleObjectCollection("x", "y", "z", "Z") },
             new object[] { new[] { 'A', 'B', 'C', 'c' } },
+            new object[] { new char?[] { 'A', null, 'C', 'c' } },
+            new object[] { new SimpleObjectCollection('A', null, 'C', 'c') },
+            new object[] { new[] { '\u00E9', '\u00C9' } }, // e with acute accent
+            new object[] { new[] { '\u03C3', '\u03A3' } }, // Greek sigma
+            new object?[] { new char?[] { null, null } },
             new object[] { new[] { "a", "b", "c", "C" } }
         };
 
         private static readonly object[] IgnoreWhiteSpaceData =
         {
             new object[] { new SimpleObjectCollection("x", "y", "z", " z ") },
-            new object[] { new[] { "a", "b", "c", " c " } }
+            new object[] { new[] { "a", "b", "c", " c " } },
+            new object[] { new[] { 'a', ' ', '\t' } },
+            new object[] { new char?[] { 'a', null, ' ', '\t' } },
+            new object[] { new SimpleObjectCollection('a', ' ', '\t') },
+            new object[] { new SimpleObjectCollection('a', null, ' ', '\t') },
+            new object[] { new[] { '\r', ' ' } }
         };
 
         private static readonly object[] IgnoreLineEndingFormatData =
@@ -102,6 +131,9 @@ namespace NUnit.Framework.Tests.Constraints
             new object[] { new[] { "a", "b", "\nc", "\rc" } },
             new object[] { new[] { "a", "b", "\rc", "\r\nc" } },
             new object[] { new[] { "a", "b", "\r\nc", "\nc" } },
+            new object[] { new[] { 'a', '\r', '\n' } },
+            new object[] { new char?[] { 'a', null, '\r', '\n' } },
+            new object[] { new SimpleObjectCollection('a', null, '\r', '\n') },
         ];
 
         private static readonly object[] IgnoreCaseIgnoreLineEndingFormatData =
@@ -119,8 +151,19 @@ namespace NUnit.Framework.Tests.Constraints
             new object[] { new[] { 1, 2, 3, 2 }, new[] { 2 } },
             new object[] { new[] { 2, 1, 2, 3, 2 }, new[] { 2 } },
             new object[] { new[] { 2, 1, 2, 3, 3 }, new[] { 2, 3 } },
-            new object[] { new[] { "x", null, "x" }, new[] { "x" } }
+            new object[] { new[] { "x", null, "x" }, new[] { "x" } },
+            new object[] { new[] { (1, "a"), (2, "b"), (1, "A") }, new[] { (1, "A") } },
+            new object[] { new[] { Tuple.Create(1, "a"), Tuple.Create(2, "b"), Tuple.Create(1, "A") }, new[] { Tuple.Create(1, "A") } },
+            new object[] { new[] { new KeyValuePair<int, string>(1, "a"), new KeyValuePair<int, string>(1, "A") }, new[] { new KeyValuePair<int, string>(1, "A") } },
+            new object[] { new[] { new DictionaryEntry(1, "a"), new DictionaryEntry(1, "A") }, new[] { new DictionaryEntry(1, "A") } },
+            new object[] { new SimpleObjectCollection((1, "a"), (1, "A")), new[] { (1, "A") } },
+            new object[] { new (int, string)?[] { (1, "a"), (1, "A") }, new (int, string)?[] { (1, "A") } },
+            new object[] { new[] { new StringTuple("a"), new StringTuple("A") }, new[] { new StringTuple("A") } },
+            new object[] { new SimpleObjectCollection((1, "a"), (1L, "a")), new[] { (1L, "a") } },
+            new object[] { new char?[] { 'a', 'b', 'A' }, new char?[] { 'A' } },
+            new object[] { new List<char?> { 'a', null, 'A' }, new char?[] { 'A' } }
         };
+
         private static readonly IEnumerable<int> Range = Enumerable.Range(0, 10000);
         private static readonly TestCaseData[] PerformanceDataFastPath =
         {
@@ -130,6 +173,8 @@ namespace NUnit.Framework.Tests.Constraints
             new(new List<double>(Range.Select(v => (double)v)), false),
             new(new List<string>(Range.Select(v => v.ToString())), false),
             new(new List<string>(Range.Select(v => v.ToString())), true),
+            new(new List<(int, string)>(Range.Select(v => (v, v.ToString()))), false),
+            new(new List<KeyValuePair<int, int>>(Range.Select(v => new KeyValuePair<int, int>(v, v))), true),
 
             // Non-generic container
             new(new SimpleObjectCollection(Range), false)
@@ -246,6 +291,7 @@ namespace NUnit.Framework.Tests.Constraints
             new TestCaseData(new List<double> { 1.0, 0.9, 3.0, 3.1 }, new[] { 0.9, 3.1 }),
             new TestCaseData(new object[] { 1.0, 0.9, 3.0, 3.1 }, new[] { 0.9, 3.1 }),
             new TestCaseData(new SimpleObjectCollection(1.0, 0.9, 3.0, 3.1), new[] { 0.9, 3.1 }),
+            new TestCaseData(new[] { (1.0, 1), (0.9, 1), (3.0, 2), (3.1, 2) }, new[] { (0.9, 1), (3.1, 2) }),
 #if !NETFRAMEWORK
             new TestCaseData(new[] { (Half)1.0, (Half)0.9, (Half)3.0, (Half)3.1 }, new[] { (Half)0.9, (Half)3.1 }),
 #endif
@@ -284,6 +330,22 @@ namespace NUnit.Framework.Tests.Constraints
 
             Assert.That(result, Is.Not.Null);
             Assert.That(result.NonUniqueItems, Is.EqualTo(expectedFailures));
+        }
+
+        [Test]
+        public void ComparesTupleItemsWithNUnitEquality()
+        {
+            var items = new[] { (new[] { 1, 2 }, 1), (new[] { 1, 2 }, 1) };
+
+            Assert.That(items, Is.Not.Unique);
+        }
+
+        [Test]
+        public void FindsDuplicatesInMixedItemsReadableOnlyOnce()
+        {
+            var items = new SingleUseEnumerable((1, "a"), (1, "a"), (2L, "b"));
+
+            Assert.That(items, Is.Not.Unique);
         }
 
         [Test]
@@ -428,6 +490,31 @@ namespace NUnit.Framework.Tests.Constraints
         private struct TestValueType
         {
             public int A { get; set; }
+        }
+
+        private sealed class SingleUseEnumerable : IEnumerable
+        {
+            private readonly object[] _items;
+            private bool _enumerated;
+
+            public SingleUseEnumerable(params object[] items) => _items = items;
+
+            public IEnumerator GetEnumerator()
+            {
+                if (_enumerated)
+                    return Array.Empty<object>().GetEnumerator();
+
+                _enumerated = true;
+                return _items.GetEnumerator();
+            }
+        }
+
+        private sealed class StringTuple : Tuple<string>
+        {
+            public StringTuple(string item1)
+                : base(item1)
+            {
+            }
         }
     }
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Charlie Poole, Rob Prouse and Contributors. MIT License - see LICENSE.txt
 
 using System;
-using System.Threading;
+using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal.Abstractions;
 
 namespace NUnit.Framework.Internal.Commands
@@ -15,6 +15,7 @@ namespace NUnit.Framework.Internal.Commands
     {
         private readonly int _timeout;
         private readonly IDebugger _debugger;
+        private readonly FailureSite _failureSite;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="CancelAfterCommand"/> class.
@@ -22,12 +23,18 @@ namespace NUnit.Framework.Internal.Commands
         /// <param name="innerCommand">The inner command</param>
         /// <param name="timeout">Timeout value</param>
         /// <param name="debugger">An <see cref="IDebugger" /> instance</param>
-        internal CancelAfterCommand(TestCommand innerCommand, int timeout, IDebugger debugger) : base(innerCommand)
+        /// <param name="failureSite">
+        /// The <see cref="FailureSite"/> used to record a cancellation:
+        /// <see cref="FailureSite.Test"/> when wrapping a test, or <see cref="FailureSite.SetUp"/>
+        /// or <see cref="FailureSite.TearDown"/> when wrapping the one-time setup or teardown of a fixture.
+        /// </param>
+        internal CancelAfterCommand(TestCommand innerCommand, int timeout, IDebugger debugger, FailureSite failureSite) : base(innerCommand)
         {
             _timeout = timeout;
             _debugger = debugger;
+            _failureSite = failureSite;
 
-            Guard.ArgumentValid(innerCommand.Test is TestMethod, "CancelAfterCommand may only apply to a TestMethod", nameof(innerCommand));
+            Guard.ArgumentValid(innerCommand.Test is TestMethod or TestSuite, "CancelAfterCommand may only apply to a TestMethod or TestSuite", nameof(innerCommand));
             Guard.ArgumentValid(timeout > 0, "Timeout value must be greater than zero", nameof(timeout));
             ArgumentNullException.ThrowIfNull(debugger);
         }
@@ -39,38 +46,7 @@ namespace NUnit.Framework.Internal.Commands
         /// <returns>A TestResult</returns>
         public override TestResult Execute(TestExecutionContext context)
         {
-            // Because of the debugger possibly attaching after the test method is started
-            // we use a 2-prong approach where we only cancel the test's cancellation token
-            // if the debugger is not attached when the timer expires.
-            using var testCancellationTokenSource = new CancellationTokenSource();
-            using var timedCancellationTokenSource = new CancellationTokenSource(_timeout);
-
-            // The registration is disposed before both token sources. Disposing it waits for a
-            // callback that is already running, so the callback can't use a disposed source.
-            using var registration = timedCancellationTokenSource.Token.Register(() =>
-            {
-                if (!_debugger.IsAttached)
-                    testCancellationTokenSource.Cancel();
-            });
-
-            using var combinedCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(
-                context.GlobalCancellationToken,
-                testCancellationTokenSource.Token);
-            context.CancellationToken = combinedCancellationTokenSource.Token;
-
-            try
-            {
-                innerCommand.Execute(context);
-            }
-            catch (OperationCanceledException ex)
-            {
-                context.CurrentResult.RecordException(ex);
-            }
-            finally
-            {
-                context.CancellationToken = context.GlobalCancellationToken;
-            }
-
+            CancelAfterRunner.Run(context, _timeout, _debugger, _failureSite, () => innerCommand.Execute(context));
             return context.CurrentResult;
         }
     }

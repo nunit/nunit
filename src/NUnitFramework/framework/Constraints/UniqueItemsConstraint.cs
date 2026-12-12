@@ -79,7 +79,7 @@ namespace NUnit.Framework.Constraints
             return nonUniques;
         }
 
-        private ICollection? TryInferFastPath(IEnumerable actual)
+        private ICollection TryInferFastPath(IEnumerable actual)
         {
             var allTypes = new List<Type>();
             var allItems = new List<object>();
@@ -98,19 +98,17 @@ namespace NUnit.Framework.Constraints
             if (distinctTypes.Count == 1)
             {
                 var itemsType = distinctTypes[0];
+
+                // Nulls are not part of allTypes, so a collection of chars with nulls must be handled as char?
+                if (itemsType == typeof(char) && allTypes.Count != allItems.Count)
+                    itemsType = typeof(char?);
+
                 if (IsTypeSafeForFastPath(itemsType))
                 {
                     var itemsOfT = ItemsCastMethod.MakeGenericMethod(itemsType).Invoke(null, new[] { actual })!;
 
-                    if (IgnoringCase || IgnoringWhiteSpace || IgnoringLineEndingFormat)
-                    {
-                        if (itemsType == typeof(string))
-                            return (ICollection)StringsUniqueIgnoringCaseOrWhiteSpaceOrLineEndingFormat((IEnumerable<string>)itemsOfT);
-                        else if (itemsType == typeof(char))
-                            return (ICollection)CharsUniqueIgnoringCaseOrCarriageReturnVsNewline((IEnumerable<char>)itemsOfT);
-                    }
-
-                    return (ICollection)ItemsUniqueMethod.MakeGenericMethod(itemsType).Invoke(null, new[] { itemsOfT })!;
+                    return TryStringsOrCharsUniqueUsingModifiers(itemsType, (IEnumerable)itemsOfT)
+                        ?? (ICollection)ItemsUniqueMethod.MakeGenericMethod(itemsType).Invoke(null, new[] { itemsOfT })!;
                 }
             }
             else
@@ -121,14 +119,16 @@ namespace NUnit.Framework.Constraints
                 }
             }
 
-            return null;
+            // actual may only be readable once, so use the items already read.
+            return OriginalAlgorithm(allItems);
         }
 
         private static bool IsSpecialComparisonType(Type type)
         {
             if (type.IsGenericType)
             {
-                return type.FullName().StartsWith("System.Collections.Generic.KeyValuePair`2", StringComparison.Ordinal);
+                // Parts of different types can still be equal, like (1, "a") and (1L, "a").
+                return type.IsValueTuple() || type.IsKeyValuePair();
             }
             else if (Numerics.IsNumericType(type))
             {
@@ -154,25 +154,37 @@ namespace NUnit.Framework.Constraints
             // Otherwise return value is the Type of T
             Type? memberType = GetGenericTypeArgument(actual);
             if (memberType is null)
-                return TryInferFastPath(actual) ?? OriginalAlgorithm(actual);
+                return TryInferFastPath(actual);
             else if (!IsTypeSafeForFastPath(memberType))
                 return OriginalAlgorithm(actual);
 
-            // Special handling for ignore case/white-space with strings and chars
-            if (IgnoringCase || IgnoringWhiteSpace || IgnoringLineEndingFormat)
-            {
-                if (memberType == typeof(string))
-                    return (ICollection)StringsUniqueIgnoringCaseOrWhiteSpaceOrLineEndingFormat((IEnumerable<string>)actual);
-                else if (memberType == typeof(char))
-                    return (ICollection)CharsUniqueIgnoringCaseOrCarriageReturnVsNewline((IEnumerable<char>)actual);
-            }
-
-            return (ICollection)ItemsUniqueMethod.MakeGenericMethod(memberType).Invoke(null, new object[] { actual })!;
+            return TryStringsOrCharsUniqueUsingModifiers(memberType, actual)
+                ?? (ICollection)ItemsUniqueMethod.MakeGenericMethod(memberType).Invoke(null, new object[] { actual })!;
         }
 
-        private static bool IsTypeSafeForFastPath(Type? type)
+        // The fast path finds duplicates by hashing with EqualityComparer<T>.Default. A type is safe for it when its
+        // own Equals and GetHashCode give the same answer as NUnitEqualityComparer under the current modifiers.
+        private bool IsTypeSafeForFastPath(Type? type)
         {
-            return type is not null && type.IsSealed && !IsHandledSpeciallyByNUnit(type) && !IsAffectedByDefaultFloatingPointTolerance(type);
+            if (type is null || !type.IsSealed || IsHandledSpeciallyByNUnit(type) || IsAffectedByDefaultFloatingPointTolerance(type))
+                return false;
+
+            type = Nullable.GetUnderlyingType(type) ?? type;
+
+            if (type == typeof(DictionaryEntry))
+                return false; // Key and Value are object, so they could be anything
+
+            // NUnit compares value tuples and key/value pairs part by part, so their own Equals only agrees when every part is safe.
+            if (type.IsValueTuple() || type.IsKeyValuePair())
+                return type.GetGenericArguments().All(IsPartSafeForFastPath);
+
+            // For example a sealed class derived from Tuple<>, which NUnit compares through IStructuralEquatable.
+            return !typeof(IStructuralEquatable).IsAssignableFrom(type);
+        }
+
+        private bool IsPartSafeForFastPath(Type part)
+        {
+            return (!part.IsStringOrChar() || !(IgnoringCase || IgnoringWhiteSpace || IgnoringLineEndingFormat)) && IsTypeSafeForFastPath(part);
         }
 
         // The fast path compares with EqualityComparer<T>.Default, which ignores DefaultFloatingPointTolerance.
@@ -192,16 +204,34 @@ namespace NUnit.Framework.Constraints
         private static ICollection<T> ItemsUnique<T>(IEnumerable<T> actual)
             => NonUniqueItemsInternal(actual, EqualityComparer<T>.Default);
 
+        // Special handling for ignore case/white-space/line ending format with strings and chars.
+        // Returns null when no such handling applies.
+        private ICollection? TryStringsOrCharsUniqueUsingModifiers(Type itemType, IEnumerable items)
+        {
+            if (!IgnoringCase && !IgnoringWhiteSpace && !IgnoringLineEndingFormat)
+                return null;
+
+            if (itemType == typeof(string))
+                return (ICollection)StringsUniqueIgnoringCaseOrWhiteSpaceOrLineEndingFormat((IEnumerable<string>)items);
+            if (itemType == typeof(char))
+                return (ICollection)CharsUniqueUsingModifiers((IEnumerable<char>)items);
+            if (itemType == typeof(char?))
+                return (ICollection)NullableCharsUniqueUsingModifiers((IEnumerable<char?>)items);
+
+            return null;
+        }
+
         private ICollection<string> StringsUniqueIgnoringCaseOrWhiteSpaceOrLineEndingFormat(IEnumerable<string> actual)
             => NonUniqueItemsInternal(actual, new NUnitStringEqualityComparer(IgnoringCase, IgnoringWhiteSpace, IgnoringLineEndingFormat));
 
-        private ICollection<char> CharsUniqueIgnoringCaseOrCarriageReturnVsNewline(IEnumerable<char> actual)
-        {
-            var result = NonUniqueItemsInternal(
-                actual.Select(x => x.ToString()),
-                new NUnitStringEqualityComparer(IgnoringCase, false, IgnoringLineEndingFormat));
-            return result.Select(x => x[0]).ToList();
-        }
+        private ICollection<char> CharsUniqueUsingModifiers(IEnumerable<char> actual)
+            => NonUniqueItemsInternal(actual, CreateCharComparer());
+
+        private ICollection<char?> NullableCharsUniqueUsingModifiers(IEnumerable<char?> actual)
+            => NonUniqueItemsInternal(actual, new NullableCharEqualityComparer(CreateCharComparer()));
+
+        private CharEqualityComparer CreateCharComparer()
+            => new(IgnoringCase, IgnoringWhiteSpace, IgnoringLineEndingFormat);
 
         private static ICollection<T> NonUniqueItemsInternal<T>(IEnumerable<T> actual, IEqualityComparer<T> comparer)
         {
@@ -237,9 +267,7 @@ namespace NUnit.Framework.Constraints
             return type.IsArray
                 || typeof(IEnumerable).IsAssignableFrom(type) // Covers lists, collections, dictionaries as well
                 || typeof(System.IO.Stream).IsAssignableFrom(type) // Covers all streams
-                || typeof(System.IO.DirectoryInfo).IsAssignableFrom(type) // Unlikely to be derived, but just in case
-                || type.FullName == "System.Tuple"
-                || type.FullName == "System.ValueTuple";
+                || typeof(System.IO.DirectoryInfo).IsAssignableFrom(type); // Unlikely to be derived, but just in case
         }
 
         private static Type? GetGenericTypeArgument(IEnumerable actual)
