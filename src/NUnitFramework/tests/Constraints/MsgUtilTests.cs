@@ -311,9 +311,13 @@ namespace NUnit.Framework.Tests.Constraints
         [TestCase("\b", "\\b")]
         [TestCase("\f", "\\f")]
         [TestCase("\v", "\\v")]
-        [TestCase("\x0085", "\\x0085", Description = "Next line character")]
-        [TestCase("\x2028", "\\x2028", Description = "Line separator character")]
-        [TestCase("\x2029", "\\x2029", Description = "Paragraph separator character")]
+        [TestCase("\u0085", "\\x0085", Description = "Next line character")]
+        [TestCase("\u2028", "\\x2028", Description = "Line separator character")]
+        [TestCase("\u2029", "\\x2029", Description = "Paragraph separator character")]
+        [TestCase("\u200E", "\\u200E", Description = "Left-to-right mark")]
+        [TestCase("\u200F", "\\u200F", Description = "Right-to-left mark")]
+        [TestCase("\u200B", "\\u200B", Description = "Zero-width space")]
+        [TestCase("\uFEFF", "\\uFEFF", Description = "Zero-width no-break space")]
         public static void EscapeControlCharsTest(string? input, string? expected)
         {
             Assert.That(MsgUtils.EscapeControlChars(input), Is.EqualTo(expected));
@@ -321,6 +325,7 @@ namespace NUnit.Framework.Tests.Constraints
 
         [TestCase("Hello\r\nWorld", 4, "Hello\\r\\nWorld", 4)]
         [TestCase("Hello\r\nWorld", 7, "Hello\\r\\nWorld", 9)]
+        [TestCase("\u200E-12", 2, "\\u200E-12", 7)]
         public static void EscapeControlCharsWithIndexTest(string? input, int index, string? expected, int expectedIndex)
         {
             Assert.That(MsgUtils.EscapeControlChars(input, ref index), Is.EqualTo(expected));
@@ -331,6 +336,18 @@ namespace NUnit.Framework.Tests.Constraints
         public static void EscapeNullCharInString()
         {
             Assert.That(MsgUtils.EscapeControlChars("\0"), Is.EqualTo("\\0"));
+        }
+
+        [TestCase("abc", 0, "\\u0061")]
+        [TestCase("\u200E-\u200E32\u066B768", 0, "\\u200E")]
+        [TestCase("\u200E-\u200E32\u066B768", 5, "\\u066B")]
+        [TestCase("\U0001F600", 0, "\\U0001F600")]
+        [TestCase("\U0001F600", 1, "\\U0001F600")]
+        [TestCase("abc", 3, "<end of string>")]
+        [TestCase("abc", -1, "<end of string>")]
+        public static void FormatUnicodeCodePoint(string input, int index, string expected)
+        {
+            Assert.That(MsgUtils.FormatUnicodeCodePoint(input, index), Is.EqualTo(expected));
         }
 
         #endregion

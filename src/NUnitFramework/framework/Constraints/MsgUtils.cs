@@ -523,8 +523,37 @@ namespace NUnit.Framework.Constraints
                     return $"\\x{(int)c:X4}";
 
                 default:
+                    if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.Format)
+                    {
+                        return $"\\u{(int)c:X4}";
+                    }
                     return null;
             }
+        }
+
+        /// <summary>
+        /// Formats the Unicode code point of the character at the specified index
+        /// </summary>
+        public static string FormatUnicodeCodePoint(string s, int index)
+        {
+            if (index < 0 || index >= s.Length)
+                return "<end of string>";
+
+            int codePoint;
+            if (char.IsHighSurrogate(s[index]) && index + 1 < s.Length && char.IsLowSurrogate(s[index + 1]))
+            {
+                codePoint = char.ConvertToUtf32(s, index);
+            }
+            else if (char.IsLowSurrogate(s[index]) && index > 0 && char.IsHighSurrogate(s[index - 1]))
+            {
+                codePoint = char.ConvertToUtf32(s, index - 1);
+            }
+            else
+            {
+                codePoint = s[index];
+            }
+
+            return codePoint > 0xFFFF ? $"\\U{codePoint:X8}" : $"\\u{codePoint:X4}";
         }
 
         /// <summary>
