@@ -123,7 +123,7 @@ namespace NUnit.Framework.Constraints
 
                     if (method is not null)
                     {
-                        method = methods.Single(m => m.MetadataToken == method.MetadataToken);
+                        method = methods.Single(m => m.MetadataToken == method.MetadataToken && m.Module == method.Module);
                     }
                 }
             }

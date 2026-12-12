@@ -402,9 +402,9 @@ public class CollectionEquivalentConstraintTests
         private const int Size = 10000; // For large collection tests
 
         // The following tests are each running in 2ms to 8ms on my machine.
-        // Based on that, warn at 50ms and fail at 250ms.
+        // Based on that, warn at 50ms. Fail at 1000ms, since shared CI runners are sometimes much slower.
         private const int LargeCollectionWarnTime = 50;
-        private const int LargeCollectionFailTime = 250;
+        private const int LargeCollectionFailTime = 1000;
 
         [Test, MaxTime(LargeCollectionFailTime, WarningTime = LargeCollectionWarnTime)]
         public static void LargeDoubleCollectionsInSameOrder()

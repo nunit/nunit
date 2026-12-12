@@ -1,8 +1,10 @@
 // Copyright (c) Charlie Poole, Rob Prouse and Contributors. MIT License - see LICENSE.txt
 
 using System;
+using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Threading;
 using System.Web.UI;
 using System.Xml;
 using NUnit.Framework.Interfaces;
@@ -20,8 +22,11 @@ namespace NUnit.Framework.Internal
 
         private readonly ICallbackEventHandler _handler;
 
-        // this reporter is being called synchronously so we can reuse shared string builder
+        // Every message is written by one reused fragment writer into one reused string builder.
+        // A new XmlWriter per message allocates a 6K-char buffer, twice per test case.
+        private readonly Lock _writerLock = new();
         private readonly StringBuilder _stringBuilder = new();
+        private XmlWriter? _writer;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="TestProgressReporter"/> class.
@@ -40,7 +45,7 @@ namespace NUnit.Framework.Internal
         /// <param name="test">The test that is starting</param>
         public void TestStarted(ITest test)
         {
-            var message = CreateTestStartedMessage(test);
+            var message = WriteMessage(test, static (writer, test) => WriteTestStarted(writer, test));
 
             try
             {
@@ -52,42 +57,33 @@ namespace NUnit.Framework.Internal
             }
         }
 
-        private string CreateTestStartedMessage(ITest test)
+        private static void WriteTestStarted(XmlWriter writer, ITest test)
         {
             var parent = GetParent(test);
+            var isSuite = test is TestSuite;
+            writer.WriteStartElement(isSuite ? "start-suite" : "start-test");
 
-            var stringBuilder = GetStringBuilder();
+            writer.WriteAttributeString("id", test.Id);
+            writer.WriteAttributeString("parentId", parent is not null ? parent.Id : string.Empty);
+            writer.WriteAttributeStringSafe("name", test.Name);
+            writer.WriteAttributeStringSafe("fullname", test.FullName);
+            writer.WriteAttributeStringSafe("type", test.TestType);
 
-            using var stringWriter = new StringWriter(stringBuilder);
-            using (var writer = XmlWriter.Create(stringWriter, XmlExtensions.FragmentWriterSettings))
+            if (isSuite)
             {
-                var isSuite = test is TestSuite;
-                writer.WriteStartElement(isSuite ? "start-suite" : "start-test");
-
-                writer.WriteAttributeString("id", test.Id);
-                writer.WriteAttributeString("parentId", parent is not null ? parent.Id : string.Empty);
-                writer.WriteAttributeStringSafe("name", test.Name);
-                writer.WriteAttributeStringSafe("fullname", test.FullName);
-                writer.WriteAttributeStringSafe("type", test.TestType);
-
-                if (isSuite)
+                // Only add framework-version for the Assembly start-suite
+                if (test.TestType == "Assembly")
                 {
-                    // Only add framework-version for the Assembly start-suite
-                    if (test.TestType == "Assembly")
-                    {
-                        writer.WriteAttributeString("framework-version", typeof(TestProgressReporter).Assembly.GetName().Version?.ToString());
-                    }
+                    writer.WriteAttributeString("framework-version", typeof(TestProgressReporter).Assembly.GetName().Version?.ToString());
                 }
-                else
-                {
-                    writer.WriteAttributeStringSafe("classname", test.ClassName ?? string.Empty);
-                    writer.WriteAttributeStringSafe("methodname", test.MethodName ?? string.Empty);
-                }
-
-                writer.WriteEndElement();
+            }
+            else
+            {
+                writer.WriteAttributeStringSafe("classname", test.ClassName ?? string.Empty);
+                writer.WriteAttributeStringSafe("methodname", test.MethodName ?? string.Empty);
             }
 
-            return stringWriter.ToString();
+            writer.WriteEndElement();
         }
 
         /// <summary>
@@ -100,15 +96,11 @@ namespace NUnit.Framework.Internal
             var parent = GetParent(result.Test);
             node.AddAttribute("parentId", parent is not null ? parent.Id : string.Empty);
 
-            using var stringWriter = new StringWriter(GetStringBuilder());
-            using (var xmlWriter = XmlWriter.Create(stringWriter, XmlExtensions.FragmentWriterSettings))
-            {
-                node.WriteTo(xmlWriter);
-            }
+            var message = WriteMessage(node, static (writer, node) => node.WriteTo(writer));
 
             try
             {
-                _handler.RaiseCallbackEvent(stringWriter.ToString());
+                _handler.RaiseCallbackEvent(message);
             }
             catch (Exception ex)
             {
@@ -122,15 +114,11 @@ namespace NUnit.Framework.Internal
         /// <param name="output">A TestOutput object containing the text to display</param>
         public void TestOutput(TestOutput output)
         {
-            using var stringWriter = new StringWriter(GetStringBuilder());
-            using (var writer = XmlWriter.Create(stringWriter, XmlExtensions.FragmentWriterSettings))
-            {
-                output.ToXml(writer);
-            }
+            var message = WriteMessage(output, static (writer, output) => output.ToXml(writer));
 
             try
             {
-                _handler.RaiseCallbackEvent(stringWriter.ToString());
+                _handler.RaiseCallbackEvent(message);
             }
             catch (Exception ex)
             {
@@ -144,15 +132,11 @@ namespace NUnit.Framework.Internal
         /// <param name="message">A <see cref="TestMessage"/> object containing the text to send</param>
         public void SendMessage(TestMessage message)
         {
-            using var stringWriter = new StringWriter(GetStringBuilder());
-            using (var writer = XmlWriter.Create(stringWriter, XmlExtensions.FragmentWriterSettings))
-            {
-                message.ToXml(writer);
-            }
+            var report = WriteMessage(message, static (writer, message) => message.ToXml(writer));
 
             try
             {
-                _handler.RaiseCallbackEvent(stringWriter.ToString());
+                _handler.RaiseCallbackEvent(report);
             }
             catch (Exception ex)
             {
@@ -189,10 +173,33 @@ namespace NUnit.Framework.Internal
             }
         }
 
-        private StringBuilder GetStringBuilder()
+        /// <summary>
+        /// Writes one message as an XML fragment and returns it.
+        /// </summary>
+        /// <remarks>
+        /// Events may come from several threads when they are not queued, so the shared
+        /// writer is locked while a message is written; the handler is called outside the lock.
+        /// </remarks>
+        private string WriteMessage<TState>(TState state, Action<XmlWriter, TState> write)
         {
-            _stringBuilder.Clear();
-            return _stringBuilder;
+            lock (_writerLock)
+            {
+                _stringBuilder.Clear();
+                var writer = _writer ??= XmlWriter.Create(new StringWriter(_stringBuilder, CultureInfo.InvariantCulture), XmlExtensions.FragmentWriterSettings);
+                try
+                {
+                    write(writer, state);
+                    writer.Flush();
+                }
+                catch
+                {
+                    // A writer that failed part-way stays in its error state: the next message gets a new one.
+                    _writer = null;
+                    throw;
+                }
+
+                return _stringBuilder.ToString();
+            }
         }
 
         #endregion

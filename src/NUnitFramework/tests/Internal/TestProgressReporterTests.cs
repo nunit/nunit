@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Xml;
+using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal;
 using NUnit.TestData.TestFixtureTests;
 using NUnit.Framework.Tests.TestUtilities;
@@ -130,6 +132,51 @@ namespace NUnit.Framework.Tests.Internal
             Assert.That(endReport, Is.Not.Null);
             Assert.That(endReport, Does.Not.StartWith("<start"));
             Assert.That(endReport, Contains.Substring($"parentId=\"{work.Test.Parent?.Id}\""));
+        }
+
+        [Test]
+        public void EachReportIsOneCompleteElement()
+        {
+            var work = TestBuilder.CreateWorkItem(typeof(FixtureWithTestFixtureAttribute));
+            work.Context.Listener = _reporter;
+
+            TestBuilder.ExecuteWorkItem(work);
+
+            var rootNames = _listener.Reports.Select(report =>
+            {
+                var document = new XmlDocument();
+                document.LoadXml(report);
+                return document.DocumentElement!.Name;
+            });
+            Assert.That(rootNames, Is.EqualTo(new[] { "start-suite", "start-test", "test-case", "test-suite" }));
+        }
+
+        [Test]
+        public void ReportAfterFailedWriteIsComplete()
+        {
+            var test = TestBuilder.MakeTestCase(typeof(FixtureWithTestFixtureAttribute), "SomeTest");
+
+            Assert.That(() => _reporter.TestFinished(new ResultWithInvalidXml(test)), Throws.ArgumentException);
+
+            _reporter.TestStarted(test);
+
+            var document = new XmlDocument();
+            document.LoadXml(_listener.Reports.Single());
+            Assert.That(document.DocumentElement!.Name, Is.EqualTo("start-test"));
+        }
+
+        private sealed class ResultWithInvalidXml : TestCaseResult
+        {
+            public ResultWithInvalidXml(TestMethod test) : base(test)
+            {
+            }
+
+            public override TNode AddToXml(TNode parentNode, bool recursive)
+            {
+                var node = base.AddToXml(parentNode, recursive);
+                node.AddElement("not a valid element name");
+                return node;
+            }
         }
 
         #region Nested ReportCollector Class
