@@ -96,7 +96,7 @@ namespace NUnit.Framework
         {
             ArgDisplayNames = displayNames is null
                 ? null
-                : Array.ConvertAll(displayNames, arg => DisplayName.GetValueString(arg, TypeHelper.StringMax));
+                : Array.ConvertAll(displayNames, arg => DisplayName.GetValueString(arg, stringMax: 0));
             return GetSelf();
         }
 
