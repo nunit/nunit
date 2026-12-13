@@ -13,9 +13,9 @@ namespace NUnit.Framework.Internal
         // Until a test adds a predicate, IsNullOrNullEquivalent skips reading the current context.
         private static volatile bool _anyAdded;
 
-        private readonly Func<object, bool>[] _predicates;
+        private readonly ImmutableStack<Func<object, bool>> _predicates;
 
-        private NullEquivalents(Func<object, bool>[] predicates)
+        private NullEquivalents(ImmutableStack<Func<object, bool>> predicates)
         {
             _predicates = predicates;
         }
@@ -35,13 +35,10 @@ namespace NUnit.Framework.Internal
                     nameof(TSupported));
             }
 
-            Func<object, bool>[] previous = existing?._predicates ?? Array.Empty<Func<object, bool>>();
-            var predicates = new Func<object, bool>[previous.Length + 1];
-            Array.Copy(previous, predicates, previous.Length);
-            predicates[previous.Length] = value => value is TSupported supported && isNullEquivalent(supported);
+            ImmutableStack<Func<object, bool>> predicates = existing?._predicates ?? ImmutableStack<Func<object, bool>>.Empty;
 
             _anyAdded = true;
-            return new NullEquivalents(predicates);
+            return new NullEquivalents(predicates.Push(value => value is TSupported supported && isNullEquivalent(supported)));
         }
 
         /// <summary>
