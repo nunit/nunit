@@ -1,5 +1,8 @@
 // Copyright (c) Charlie Poole, Rob Prouse and Contributors. MIT License - see LICENSE.txt
 
+// These tests call Is.EqualTo(null) on purpose: null binds to the EqualTo(string?) overload.
+#pragma warning disable NUnit4002 // Use Specific constraint
+
 using System;
 using System.Collections;
 using System.Threading.Tasks;
@@ -17,6 +20,7 @@ namespace NUnit.Framework.Tests.Constraints
         public void WithoutPredicate_SentinelIsNotNull()
         {
             Assert.That(Handle.Invalid, Is.Not.Null);
+            Assert.That(Handle.Invalid, Is.Not.EqualTo(null));
         }
 
         [Test]
@@ -37,6 +41,37 @@ namespace NUnit.Framework.Tests.Constraints
 
             Assert.Throws<AssertionException>(() => Assert.That(Handle.Invalid, Is.Not.Null));
             Assert.Throws<AssertionException>(() => Assert.That(Valid, Is.Null));
+        }
+
+        [Test]
+        public void EqualToNull_UsesPredicate()
+        {
+            TestContext.AddNullEquivalent<Handle>(h => h.Id == 0);
+
+            Assert.That(Handle.Invalid, Is.EqualTo(null));
+            Assert.That(Valid, Is.Not.EqualTo(null));
+            Assert.Throws<AssertionException>(() => Assert.That(Handle.Invalid, Is.Not.EqualTo(null)));
+        }
+
+        [Test]
+        public void EqualTo_UsesPredicateOnlyForNull()
+        {
+            TestContext.AddNullEquivalent<Name>(n => n.Value.Length == 0);
+
+            Assert.That(Name.Empty, Is.EqualTo(null));
+            Assert.That(Name.Empty, Is.EqualTo(string.Empty));
+            Assert.That(Name.Empty, Is.Not.EqualTo("text"));
+        }
+
+        [Test]
+        public void EqualToNull_AgreesWithIsNullForStrings()
+        {
+            TestContext.AddNullEquivalent<object>(o => o is string { Length: 0 });
+
+            Assert.That(string.Empty, Is.Null);
+            Assert.That(string.Empty, Is.EqualTo(null));
+            Assert.That("text", Is.Not.EqualTo(null));
+            Assert.That(string.Empty, Is.EqualTo(string.Empty));
         }
 
         [Test]
@@ -66,12 +101,16 @@ namespace NUnit.Framework.Tests.Constraints
             // The analyzer doesn't know that a union holding null, or a null-equivalent, is null.
 #pragma warning disable NUnit2023 // Invalid NullConstraint usage
             Assert.That(default(GeneratedUnionType), Is.Null);
+            Assert.That(default(GeneratedUnionType), Is.EqualTo(null));
             Assert.That(new GeneratedUnionType(new UnionMember()), Is.Not.Null);
+            Assert.That(new GeneratedUnionType(new UnionMember()), Is.Not.EqualTo(null));
 
             TestContext.AddNullEquivalent<UnionMember>(_ => true);
 
             Assert.That(new GeneratedUnionType(new UnionMember()), Is.Null);
+            Assert.That(new GeneratedUnionType(new UnionMember()), Is.EqualTo(null));
             Assert.That(new GeneratedUnionType(42), Is.Not.Null);
+            Assert.That(new GeneratedUnionType(42), Is.Not.EqualTo(null));
 #pragma warning restore NUnit2023 // Invalid NullConstraint usage
         }
 
@@ -82,6 +121,9 @@ namespace NUnit.Framework.Tests.Constraints
 
             var ex = Assert.Throws<AssertionException>(() => Assert.That(DetachedRange.Detached, Is.Not.Null));
             Assert.That(ex.Message, Does.Contain("Expected: not null").And.Contain("But was:  null NullEquivalentTests+DetachedRange"));
+
+            ex = Assert.Throws<AssertionException>(() => Assert.That(DetachedRange.Detached, Is.Not.EqualTo(null)));
+            Assert.That(ex.Message, Does.Contain("Expected: not equal to null").And.Contain("But was:  null NullEquivalentTests+DetachedRange"));
         }
 
         [Test]
@@ -151,8 +193,9 @@ namespace NUnit.Framework.Tests.Constraints
         {
             TestContext.AddNullEquivalent<Handle>(h => h.Id == 0);
 
-            // A failed assumption makes the test Inconclusive instead of Failed, so check that it doesn't throw.
+            // A failed assumption makes the test Inconclusive instead of Failed, so check that none throws.
             Assert.DoesNotThrow(() => Assume.That(Handle.Invalid, Is.Null));
+            Assert.DoesNotThrow(() => Assume.That(Handle.Invalid, Is.EqualTo(null)));
         }
 
         [Test]
@@ -259,6 +302,17 @@ namespace NUnit.Framework.Tests.Constraints
             public IEnumerator GetEnumerator() => throw new InvalidOperationException("The range is detached.");
         }
 
+        private sealed class Name : IEquatable<string>
+        {
+            public static readonly Name Empty = new(string.Empty);
+
+            public Name(string value) => Value = value;
+
+            public string Value { get; }
+
+            public bool Equals(string? other) => Value == other;
+        }
+
         private struct Slot
         {
             public int Index;
@@ -278,6 +332,7 @@ namespace NUnit.Framework.Tests.Constraints
         public void PredicateAddedInOneTimeSetUp_AppliesToTests()
         {
             Assert.That(Handle.Invalid, Is.Null);
+            Assert.That(Handle.Invalid, Is.EqualTo(null));
         }
 
         private sealed class Handle

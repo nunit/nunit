@@ -370,8 +370,8 @@ namespace NUnit.Framework
         }
 
         /// <summary>
-        /// Makes <see cref="Is.Null"/> pass, and <c>Is.Not.Null</c> fail, for a non-null value of type
-        /// <typeparamref name="TSupported"/> for which <paramref name="isNullEquivalent"/> returns true.
+        /// Makes <see cref="Is.Null"/> and <c>Is.EqualTo(null)</c> pass, and their negations fail, for a non-null value
+        /// of type <typeparamref name="TSupported"/> for which <paramref name="isNullEquivalent"/> returns true.
         /// Use it for types that represent "no value" with a sentinel instance instead of a null reference.
         /// Failure messages show such a value as <paramref name="formattedValue"/>.
         /// Predicates added earlier still apply. If several predicates match a value, failure messages use the

@@ -421,7 +421,7 @@ namespace NUnit.Framework.Internal
         public ValueFormatter CurrentValueFormatter { get; private set; }
 
         /// <summary>
-        /// Identifies non-null values that <see cref="Is.Null"/> treats as null, or <see langword="null"/> if none were added.
+        /// Identifies non-null values that <see cref="Is.Null"/> and <c>Is.EqualTo(null)</c> treat as null, or <see langword="null"/> if none were added.
         /// </summary>
         internal NullEquivalents? CurrentNullEquivalents { get; set; }
 

@@ -19,9 +19,17 @@ namespace NUnit.Framework.Constraints
         /// <returns>A ConstraintResult</returns>
         public override ConstraintResult ApplyTo<TActual>(TActual actual)
         {
-            bool isNull = NullEquivalents.IsNullOrNullEquivalent(actual) ||
-                          UnionHelper.TryGetUnionValue(actual, out var unionValue) && NullEquivalents.IsNullOrNullEquivalent(unionValue);
-            return new ConstraintResult(this, actual, isNull);
+            return new ConstraintResult(this, actual, IsNull(actual));
+        }
+
+        /// <summary>
+        /// Returns true if <paramref name="actual"/> is null or null-equivalent, or is a union holding such a value.
+        /// <c>Is.EqualTo(null)</c> uses it too, so both forms agree.
+        /// </summary>
+        internal static bool IsNull<TActual>(TActual actual)
+        {
+            return NullEquivalents.IsNullOrNullEquivalent(actual) ||
+                   UnionHelper.TryGetUnionValue(actual, out var unionValue) && NullEquivalents.IsNullOrNullEquivalent(unionValue);
         }
     }
 }
