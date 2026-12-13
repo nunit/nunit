@@ -166,10 +166,13 @@ namespace NUnit.Framework.Constraints
         // own Equals and GetHashCode give the same answer as NUnitEqualityComparer under the current modifiers.
         private bool IsTypeSafeForFastPath(Type? type)
         {
-            if (type is null || !type.IsSealed || IsHandledSpeciallyByNUnit(type) || IsAffectedByDefaultFloatingPointTolerance(type))
+            if (type is null || !type.IsSealed || IsHandledSpeciallyByNUnit(type))
                 return false;
 
             type = Nullable.GetUnderlyingType(type) ?? type;
+
+            if (IsAffectedByDefaultFloatingPointTolerance(type))
+                return false;
 
             if (type == typeof(DictionaryEntry))
                 return false; // Key and Value are object, so they could be anything
@@ -189,7 +192,7 @@ namespace NUnit.Framework.Constraints
 
         private static bool IsAffectedByDefaultFloatingPointTolerance(Type type)
         {
-            return Numerics.IsBinaryFloatingPoint(Nullable.GetUnderlyingType(type) ?? type)
+            return Numerics.IsBinaryFloatingPoint(type)
                 && TestExecutionContext.CurrentContext.DefaultFloatingPointTolerance is { IsUnsetOrDefault: false };
         }
 

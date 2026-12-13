@@ -295,7 +295,11 @@ namespace NUnit.Framework.Tests.Constraints
             new TestCaseData(new (double?, int)[] { (1.0, 1), (0.9, 1), (3.0, 2), (3.1, 2) }, new (double?, int)[] { (0.9, 1), (3.1, 2) }),
             new TestCaseData(new[] { ((1.0, 1), 1), ((0.9, 1), 1), ((3.0, 2), 2), ((3.1, 2), 2) }, new[] { ((0.9, 1), 1), ((3.1, 2), 2) }),
             new TestCaseData(
-                new[] { new KeyValuePair<int, double>(1, 1.0), new KeyValuePair<int, double>(1, 0.9), new KeyValuePair<int, double>(2, 3.0), new KeyValuePair<int, double>(2, 3.1) },
+                new[]
+                {
+                    new KeyValuePair<int, double>(1, 1.0), new KeyValuePair<int, double>(1, 0.9),
+                    new KeyValuePair<int, double>(2, 3.0), new KeyValuePair<int, double>(2, 3.1),
+                },
                 new[] { new KeyValuePair<int, double>(1, 0.9), new KeyValuePair<int, double>(2, 3.1) }),
 #if !NETFRAMEWORK
             new TestCaseData(new[] { (Half)1.0, (Half)0.9, (Half)3.0, (Half)3.1 }, new[] { (Half)0.9, (Half)3.1 }),
