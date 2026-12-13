@@ -381,6 +381,7 @@ namespace NUnit.Framework
         /// <param name="isNullEquivalent">Returns true for a value that is equivalent to null.</param>
         /// <param name="formattedValue">How failure messages show a null-equivalent value.
         /// Defaults to <c>null</c> followed by the type name.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="isNullEquivalent"/> is null.</exception>
         /// <exception cref="ArgumentException"><typeparamref name="TSupported"/> is a <see cref="Nullable{T}"/>.</exception>
         public static void AddNullEquivalent<TSupported>(Func<TSupported, bool> isNullEquivalent, string? formattedValue = null)
         {

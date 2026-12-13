@@ -10,7 +10,7 @@ namespace NUnit.Framework.Internal
     /// </summary>
     internal sealed class NullEquivalents
     {
-        // Until a test adds a predicate, IsNullOrNullEquivalent skips reading the current context.
+        // Set when any test adds a predicate, and never reset. Until then, IsNullOrNullEquivalent skips reading the current context.
         private static volatile bool _anyAdded;
 
         private readonly ImmutableStack<Func<object, bool>> _predicates;
@@ -23,6 +23,7 @@ namespace NUnit.Framework.Internal
         /// <summary>
         /// Returns a new instance with the predicates of <paramref name="existing"/> and <paramref name="isNullEquivalent"/>.
         /// </summary>
+        /// <exception cref="ArgumentNullException"><paramref name="isNullEquivalent"/> is null.</exception>
         /// <exception cref="ArgumentException"><typeparamref name="TSupported"/> is a <see cref="Nullable{T}"/>.</exception>
         public static NullEquivalents Add<TSupported>(NullEquivalents? existing, Func<TSupported, bool> isNullEquivalent)
         {
