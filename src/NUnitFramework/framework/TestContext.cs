@@ -370,6 +370,30 @@ namespace NUnit.Framework
         }
 
         /// <summary>
+        /// Makes <see cref="Is.Null"/> pass, and <c>Is.Not.Null</c> fail, for a non-null value of type
+        /// <typeparamref name="TSupported"/> for which <paramref name="isNullEquivalent"/> returns true.
+        /// Use it for types that represent "no value" with a sentinel instance instead of a null reference.
+        /// Failure messages show such a value as <paramref name="formattedValue"/>.
+        /// Predicates added earlier still apply. The scope of the change is the current TestContext.
+        /// </summary>
+        /// <typeparam name="TSupported">The type the predicate applies to, including types derived from it.
+        /// It can't be a <see cref="Nullable{T}"/>: add the predicate for its underlying type instead.</typeparam>
+        /// <param name="isNullEquivalent">Returns true for a value that is equivalent to null.</param>
+        /// <param name="formattedValue">How failure messages show a null-equivalent value.
+        /// Defaults to <c>null</c> followed by the type name.</param>
+        /// <exception cref="ArgumentException"><typeparamref name="TSupported"/> is a <see cref="Nullable{T}"/>.</exception>
+        public static void AddNullEquivalent<TSupported>(Func<TSupported, bool> isNullEquivalent, string? formattedValue = null)
+        {
+            TestExecutionContext context = TestExecutionContext.CurrentContext;
+            context.CurrentNullEquivalents = NullEquivalents.Add(context.CurrentNullEquivalents, isNullEquivalent);
+
+            string formatted = formattedValue ?? $"null {typeof(TSupported).GetDisplayName()}";
+            context.AddFormatter(next => value => value is TSupported supported && isNullEquivalent(supported)
+                ? formatted
+                : next(value));
+        }
+
+        /// <summary>
         /// Attach a file to the current test result
         /// </summary>
         /// <param name="filePath">Relative or absolute file path to attachment</param>
