@@ -78,10 +78,10 @@ namespace NUnit.Framework.Tests.Internal
             string message = _writer.ToString();
 
             Assert.That(message, Is.EqualTo(
-                TextMessageWriter.Pfx_Expected + Q("\\u200E-\\u200E32\u066B768") + NL +
-                TextMessageWriter.Pfx_Actual + Q("\\u200E-\\u200E32\u066C768") + NL +
+                TextMessageWriter.Pfx_Expected + Q("\\u200e-\\u200e32\u066B768") + NL +
+                TextMessageWriter.Pfx_Actual + Q("\\u200e-\\u200e32\u066C768") + NL +
                 "  --------------------------^" + NL +
-                "  Differing characters: expected \\u066B, but was \\u066C" + NL));
+                "  Differing characters: expected \\u066b, but was \\u066c" + NL));
         }
 
         [Test]
@@ -94,10 +94,10 @@ namespace NUnit.Framework.Tests.Internal
             string message = _writer.ToString();
 
             Assert.That(message, Is.EqualTo(
-                TextMessageWriter.Pfx_Expected + Q("\\u200E\\u200E\\u200E\\u200E\\u200E\\u200E\\u200E\\u200E\\u200E768") + NL +
-                TextMessageWriter.Pfx_Actual + Q("\\u200E\\u200E\\u200E\\u200E\\u200E\\u200E\\u200E\\u200E1768") + NL +
+                TextMessageWriter.Pfx_Expected + Q("\\u200e\\u200e\\u200e\\u200e\\u200e\\u200e\\u200e\\u200e\\u200e768") + NL +
+                TextMessageWriter.Pfx_Actual + Q("\\u200e\\u200e\\u200e\\u200e\\u200e\\u200e\\u200e\\u200e1768") + NL +
                 "  -----------------------------------------------------------^" + NL +
-                "  Differing characters: expected \\u200E, but was \\u0031" + NL));
+                "  Differing characters: expected \\u200e, but was \\u0031" + NL));
         }
 
         [Test]
