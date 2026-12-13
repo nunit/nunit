@@ -97,6 +97,19 @@ namespace NUnit.Framework.Tests.Constraints
         }
 
         [Test]
+        public void FailureMessage_UsesFormattedValueOfLastMatchingPredicate()
+        {
+            TestContext.AddNullEquivalent<Handle>(h => h.Id <= 0, "<invalid handle>");
+            TestContext.AddNullEquivalent<Handle>(h => h.Id == 0, "<released handle>");
+
+            var ex = Assert.Throws<AssertionException>(() => Assert.That(Handle.Invalid, Is.Not.Null));
+            Assert.That(ex.Message, Does.Contain("But was:  <released handle>"));
+
+            ex = Assert.Throws<AssertionException>(() => Assert.That(new Handle(-1), Is.Not.Null));
+            Assert.That(ex.Message, Does.Contain("But was:  <invalid handle>"));
+        }
+
+        [Test]
         public void PredicatesCombine()
         {
             TestContext.AddNullEquivalent<Handle>(h => h.Id == 0);

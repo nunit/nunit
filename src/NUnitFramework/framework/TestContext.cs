@@ -374,7 +374,8 @@ namespace NUnit.Framework
         /// <typeparamref name="TSupported"/> for which <paramref name="isNullEquivalent"/> returns true.
         /// Use it for types that represent "no value" with a sentinel instance instead of a null reference.
         /// Failure messages show such a value as <paramref name="formattedValue"/>.
-        /// Predicates added earlier still apply. The scope of the change is the current TestContext.
+        /// Predicates added earlier still apply. If several predicates match a value, failure messages use the
+        /// <paramref name="formattedValue"/> of the one added last. The scope of the change is the current TestContext.
         /// </summary>
         /// <typeparam name="TSupported">The type the predicate applies to, including types derived from it.
         /// It can't be a <see cref="Nullable{T}"/>: add the predicate for its underlying type instead.</typeparam>
