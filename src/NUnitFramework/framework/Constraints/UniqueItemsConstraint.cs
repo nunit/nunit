@@ -187,8 +187,6 @@ namespace NUnit.Framework.Constraints
             return (!part.IsStringOrChar() || !(IgnoringCase || IgnoringWhiteSpace || IgnoringLineEndingFormat)) && IsTypeSafeForFastPath(part);
         }
 
-        // The fast path compares with EqualityComparer<T>.Default, which ignores DefaultFloatingPointTolerance.
-        // Decimal is not affected: the default tolerance only applies to binary floating point.
         private static bool IsAffectedByDefaultFloatingPointTolerance(Type type)
         {
             return Numerics.IsBinaryFloatingPoint(Nullable.GetUnderlyingType(type) ?? type)
