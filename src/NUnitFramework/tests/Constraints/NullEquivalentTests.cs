@@ -63,10 +63,13 @@ namespace NUnit.Framework.Tests.Constraints
         [Test]
         public void UnionHoldingNullEquivalent_IsNull()
         {
-            TestContext.AddNullEquivalent<UnionMember>(_ => true);
-
             // The analyzer doesn't know that a union holding null, or a null-equivalent, is null.
 #pragma warning disable NUnit2023 // Invalid NullConstraint usage
+            Assert.That(default(GeneratedUnionType), Is.Null);
+            Assert.That(new GeneratedUnionType(new UnionMember()), Is.Not.Null);
+
+            TestContext.AddNullEquivalent<UnionMember>(_ => true);
+
             Assert.That(new GeneratedUnionType(new UnionMember()), Is.Null);
             Assert.That(new GeneratedUnionType(42), Is.Not.Null);
 #pragma warning restore NUnit2023 // Invalid NullConstraint usage

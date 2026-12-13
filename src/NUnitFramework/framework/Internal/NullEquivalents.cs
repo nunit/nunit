@@ -31,8 +31,7 @@ namespace NUnit.Framework.Internal
             if (Nullable.GetUnderlyingType(typeof(TSupported)) is Type underlyingType)
             {
                 throw new ArgumentException(
-                    $"A non-null {typeof(TSupported)} is boxed as {underlyingType}, so the predicate would never be called. Add it for {underlyingType} instead.",
-                    nameof(TSupported));
+                    $"A non-null {typeof(TSupported).GetDisplayName()} is boxed as {underlyingType.GetDisplayName()}, so the predicate would never be called. Add it for {underlyingType.GetDisplayName()} instead.");
             }
 
             ImmutableStack<Func<object, bool>> predicates = existing?._predicates ?? ImmutableStack<Func<object, bool>>.Empty;
