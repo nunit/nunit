@@ -14,6 +14,22 @@ namespace NUnit.Framework.NativeAotTests
             Assert.That(new ExplicitEquatableValue(1), Is.EqualTo(new ExplicitEquatableValue(1)));
             Assert.That(new ExplicitEquatableValue(1), Is.Not.EqualTo(new ExplicitEquatableValue(2)));
         }
+
+        [Test]
+        public void DefaultArraySegments()
+        {
+            Assert.That(default(ArraySegment<int>), Is.EqualTo(default(ArraySegment<int>)));
+            Assert.That(default(ArraySegment<int>), Is.EqualTo(Array.Empty<int>()));
+            Assert.That(new[] { 1, 2 }, Is.Not.EqualTo(default(ArraySegment<int>)));
+        }
+
+        [Test]
+        public void ArraySegments()
+        {
+            int[] array = { 1, 2, 3, 4 };
+            Assert.That(new ArraySegment<int>(array, 1, 2), Is.EqualTo(new[] { 2, 3 }));
+            Assert.That(new[] { 2, 3 }, Is.Not.EqualTo(new ArraySegment<int>(array, 0, 2)));
+        }
     }
 
     // Not nested in the fixture: the fixture's DynamicDependency would otherwise preserve this type's metadata too.
