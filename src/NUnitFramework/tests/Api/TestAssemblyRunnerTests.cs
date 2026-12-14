@@ -28,6 +28,7 @@ namespace NUnit.Framework.Tests.Api
         private const string MissingFile = "junk.dll";
 
         private const string InvalidFilterElementMessage = "Invalid filter element: {0}";
+        private const int StopRunCompletionTimeout = 30_000;
 
         private static readonly IDictionary<string, object> EmptySettings = new Dictionary<string, object>();
         private static readonly IDictionary<string, object> ParsableSettings = new Dictionary<string, object>
@@ -76,6 +77,18 @@ namespace NUnit.Framework.Tests.Api
             _inconclusiveCount = 0;
 
             _activeTests = [];
+        }
+
+        [TearDown]
+        public void StopUnfinishedRun()
+        {
+            // A run that is still going sends its events to this fixture, which would count them in the next test.
+            // Also wait when the top-level item is already complete: the event pump may still be sending events.
+            if (_runner.IsTestRunning || _runner.IsTestComplete)
+            {
+                _runner.StopRun();
+                _runner.WaitForCompletion(StopRunCompletionTimeout);
+            }
         }
 
         #region Load
@@ -631,12 +644,12 @@ namespace NUnit.Framework.Tests.Api
         [TestCaseSource(nameof(StopRunCases))]
         public void StopRun_WhenTestIsRunning_StopsTest(int workers, bool cooperative, string className)
         {
-            var tests = LoadSlowTests(workers);
-            var count = tests.TestCaseCount;
+            LoadSlowTests(workers);
             var stopType = "cooperative stop";
 
             string? slowTests = typeof(SlowTests).FullName;
             ITestFilter filter = new ClassNameFilter($"{slowTests}+{className}");
+            var count = _runner.CountTestCases(filter);
             _runner.RunAsync(this, filter);
 
             // Ensure that at least one test started, otherwise we aren't testing anything!
@@ -654,12 +667,9 @@ namespace NUnit.Framework.Tests.Api
 
             _runner.StopRun();
 
-            // A single test takes SINGLE_TEST_DELAY,
-            // For cooperative tests, we expect the test to cancel immediately.
-            // For non-cooperative tests, we wait twice as long so the test should be finished and no other should be started.
-            int cancelTestDelay = cooperative ? SlowTests.SINGLE_TEST_TIMEOUT / 2 : SlowTests.SINGLE_TEST_DELAY * 2;
-
-            var completionWasSignaled = _runner.WaitForCompletion(cancelTestDelay);
+            // Don't test how fast the run stops: a busy CI machine can stall the run for seconds (see #5648).
+            // That the stop worked shows in the results below: not all selected tests started, and a cooperative test was cancelled.
+            var completionWasSignaled = _runner.WaitForCompletion(StopRunCompletionTimeout);
 
             // Write out status for debugging
             TestContext.Out.WriteLine($"No of started suites  {_suiteStartedCount}:");
@@ -683,6 +693,7 @@ namespace NUnit.Framework.Tests.Api
 
                 Assert.That(_suiteStartedCount, Is.GreaterThan(0), "No suites started");
                 Assert.That(_testStartedCount, Is.GreaterThan(0), "No test cases started");
+                Assert.That(_testStartedCount, Is.LessThan(count), $"All test cases started in spite of {stopType}");
                 Assert.That(_suiteFinishedCount, Is.EqualTo(_suiteStartedCount), $"Not all suites terminated after {stopType}");
                 Assert.That(_testFinishedCount, Is.EqualTo(_testStartedCount), $"Not all test cases terminated after {stopType}");
             }
