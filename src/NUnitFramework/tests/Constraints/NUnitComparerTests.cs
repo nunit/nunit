@@ -121,6 +121,19 @@ namespace NUnit.Framework.Tests.Constraints
             });
         }
 
+        [Test]
+        public void ExplicitComparableOfTTakesPrecedenceOverComparable()
+        {
+            var greater = new ClassWithExplicitIComparableOfT(42);
+            var lesser = new ClassWithExplicitIComparableOfT(-42);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(_comparer.Compare(greater, lesser), Is.GreaterThan(0));
+                Assert.That(_comparer.Compare(lesser, greater), Is.LessThan(0));
+            });
+        }
+
         #region Comparison Test Classes
 
         private class ClassWithIComparable : IComparable
@@ -161,6 +174,25 @@ namespace NUnit.Framework.Tests.Constraints
             {
                 return _val.CompareTo(other);
             }
+        }
+
+        private class ClassWithExplicitIComparableOfT : IComparable<ClassWithExplicitIComparableOfT>, IComparable
+        {
+            private readonly int _val;
+
+            public ClassWithExplicitIComparableOfT(int val)
+            {
+                _val = val;
+            }
+
+            int IComparable<ClassWithExplicitIComparableOfT>.CompareTo(ClassWithExplicitIComparableOfT? other)
+            {
+                if (other is null)
+                    return 1;
+                return _val.CompareTo(other._val);
+            }
+
+            public int CompareTo(object? obj) => throw new InvalidOperationException("IComparable<T>.CompareTo should be used");
         }
 
         #endregion
