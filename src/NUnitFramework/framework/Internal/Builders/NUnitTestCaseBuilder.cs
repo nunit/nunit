@@ -83,6 +83,9 @@ namespace NUnit.Framework.Internal.Builders
                     testMethod.Name = _nameGenerator.GetDisplayName(testMethod, null);
                 }
 
+                // Names supplied by the user (TestName, SetName, SetArgDisplayNames) are not
+                // formatted by DisplayName, so escape here to keep Name, FullName and the XML report in sync.
+                testMethod.Name = XmlExtensions.EscapeInvalidXmlCharacters(testMethod.Name);
                 testMethod.FullName = prefix + "." + testMethod.Name;
             }
             catch (Exception ex)
