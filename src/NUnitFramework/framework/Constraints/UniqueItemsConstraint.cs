@@ -171,6 +171,9 @@ namespace NUnit.Framework.Constraints
 
             type = Nullable.GetUnderlyingType(type) ?? type;
 
+            if (IsAffectedByDefaultFloatingPointTolerance(type))
+                return false;
+
             if (type == typeof(DictionaryEntry))
                 return false; // Key and Value are object, so they could be anything
 
@@ -185,6 +188,12 @@ namespace NUnit.Framework.Constraints
         private bool IsPartSafeForFastPath(Type part)
         {
             return (!part.IsStringOrChar() || !(IgnoringCase || IgnoringWhiteSpace || IgnoringLineEndingFormat)) && IsTypeSafeForFastPath(part);
+        }
+
+        private static bool IsAffectedByDefaultFloatingPointTolerance(Type type)
+        {
+            return Numerics.IsBinaryFloatingPoint(type)
+                && TestExecutionContext.CurrentContext.DefaultFloatingPointTolerance is { IsUnsetOrDefault: false };
         }
 
         private static readonly MethodInfo ItemsUniqueMethod =
