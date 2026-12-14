@@ -105,6 +105,9 @@ namespace NUnit.Framework.Constraints
 
                 if (IsTypeSafeForFastPath(itemsType))
                 {
+                    if (!Reflect.CanMakeGenericCodeFor(itemsType))
+                        return TryStringsOrCharsUniqueUsingModifiers(itemsType, allItems) ?? (ICollection)ItemsUnique(allItems);
+
                     var itemsOfT = ItemsCastMethod.MakeGenericMethod(itemsType).Invoke(null, new[] { actual })!;
 
                     return TryStringsOrCharsUniqueUsingModifiers(itemsType, (IEnumerable)itemsOfT)
@@ -157,6 +160,10 @@ namespace NUnit.Framework.Constraints
                 return TryInferFastPath(actual);
             else if (!IsTypeSafeForFastPath(memberType))
                 return OriginalAlgorithm(actual);
+
+            // NativeAOT may not have ItemsUnique<T> for a value type, so hash the items as objects instead.
+            if (!Reflect.CanMakeGenericCodeFor(memberType))
+                return TryStringsOrCharsUniqueUsingModifiers(memberType, actual) ?? (ICollection)ItemsUnique(actual.Cast<object>());
 
             return TryStringsOrCharsUniqueUsingModifiers(memberType, actual)
                 ?? (ICollection)ItemsUniqueMethod.MakeGenericMethod(memberType).Invoke(null, new object[] { actual })!;
@@ -215,9 +222,9 @@ namespace NUnit.Framework.Constraints
             if (itemType == typeof(string))
                 return (ICollection)StringsUniqueIgnoringCaseOrWhiteSpaceOrLineEndingFormat((IEnumerable<string>)items);
             if (itemType == typeof(char))
-                return (ICollection)CharsUniqueUsingModifiers((IEnumerable<char>)items);
+                return (ICollection)CharsUniqueUsingModifiers(items.Cast<char>());
             if (itemType == typeof(char?))
-                return (ICollection)NullableCharsUniqueUsingModifiers((IEnumerable<char?>)items);
+                return (ICollection)NullableCharsUniqueUsingModifiers(items.Cast<char?>());
 
             return null;
         }

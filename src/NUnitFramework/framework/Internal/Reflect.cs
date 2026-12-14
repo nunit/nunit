@@ -1,11 +1,15 @@
 // Copyright (c) Charlie Poole, Rob Prouse and Contributors. MIT License - see LICENSE.txt
 
 using System;
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
+#if !NETFRAMEWORK
+using System.Runtime.CompilerServices;
+#endif
 using NUnit.Framework.Constraints;
 using NUnit.Framework.Internal.Extensions;
 
@@ -488,6 +492,9 @@ namespace NUnit.Framework.Internal
                 "The collection must be assignable to an `IEnumerable<T>` where T is the provided item type.",
                 nameof(actual));
 
+            if (!CanMakeGenericCodeFor(actualType) || !CanMakeGenericCodeFor(itemType))
+                return constraint.ApplyToEnumerable(actual, ((IEnumerable)actual).Cast<object>());
+
             static ConstraintResult DelegateTemplate<TActual, TItem>(IEnumerableConstraint constraint, object actual)
                 => constraint.ApplyToEnumerable((TActual)actual, (IEnumerable<TItem>)actual);
 
@@ -498,6 +505,23 @@ namespace NUnit.Framework.Internal
                 .CreateDelegate<Func<IEnumerableConstraint, object, ConstraintResult>>();
 
             return InvokeApplyToCollectionLookup.GetOrAdd((actualType, itemType), BuildDelegate).Invoke(constraint, actual);
+        }
+
+        /// <summary>
+        /// Returns whether generic code with <paramref name="type"/> as a type argument can be created at runtime,
+        /// for instance with <see cref="MethodInfo.MakeGenericMethod(Type[])"/>.
+        /// </summary>
+        /// <remarks>
+        /// NativeAOT can't generate code at runtime. Reference types share one copy of the code, but each value type
+        /// needs its own, which only exists if the compiler happened to create it ahead of time.
+        /// </remarks>
+        internal static bool CanMakeGenericCodeFor(Type type)
+        {
+#if NETFRAMEWORK
+            return true;
+#else
+            return RuntimeFeature.IsDynamicCodeSupported || !type.IsValueType;
+#endif
         }
 
         #endregion

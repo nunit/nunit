@@ -257,13 +257,15 @@ namespace NUnit.Framework.Constraints
             else
             {
                 var underlyingType = expected.GetType().FindPrimaryEnumerableInterfaceGenericTypeArgument();
-                if (underlyingType is not null && underlyingType == actual.GetType().FindPrimaryEnumerableInterfaceGenericTypeArgument())
+                if (underlyingType is not null && underlyingType == actual.GetType().FindPrimaryEnumerableInterfaceGenericTypeArgument()
+                    && Reflect.CanMakeGenericCodeFor(underlyingType))
                 {
                     var method = TallyResultCoreMethod.MakeGenericMethod(underlyingType);
                     return (CollectionTallyResult)method.Invoke(null, [expected, actual, comparer])!;
                 }
 
-                // Fallback to object-based approach for non-generic collections or generic collections of different underlying type.
+                // Fallback to object-based approach for non-generic collections, generic collections of different underlying type,
+                // or when TallyResultCore<T> can't be created at runtime (NativeAOT with a value type).
                 var tally = new CollectionTally<object>(expected, comparer);
                 tally.TryRemove(actual);
                 return CollectionTallyResult.FromGenericResult(tally.Result);
