@@ -15,7 +15,7 @@ namespace NUnit.Framework.Tests.Internal
     /// </summary>
     public class TestNameXmlEscapingTests
     {
-        private const string Invalid = "bad￿name";
+        private const string Invalid = "bad\uFFFFname";
         private const string Escaped = "bad\\uffffname";
 
         // Nested types are displayed as "Outer+Inner".
@@ -104,7 +104,7 @@ namespace NUnit.Framework.Tests.Internal
         // Lone surrogates cannot be stored in attribute metadata, so the values come from a source.
         private static readonly string[] EscapingSamples =
         [
-            "bad￿name",
+            "bad\uFFFFname",
             "del\u007Fchar",
             "soh\u0001char",
             "lone\uD800surrogate",
@@ -139,7 +139,7 @@ namespace NUnit.Framework.Tests.Internal
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(test.Name, Is.EqualTo(expectedName));
-                Assert.That(test.FullName, !Contains.Substring("￿").Using(StringComparison.Ordinal));
+                Assert.That(test.FullName, !Contains.Substring("\uFFFF").Using(StringComparison.Ordinal));
                 Assert.That(test.FullName, Does.EndWith("." + expectedName).Using(StringComparison.Ordinal));
                 Assert.That(xml.Attributes["name"], Is.EqualTo(test.Name));
                 Assert.That(xml.Attributes["fullname"], Is.EqualTo(test.FullName));
