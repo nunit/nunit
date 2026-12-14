@@ -1,9 +1,11 @@
 // Copyright (c) Charlie Poole, Rob Prouse and Contributors. MIT License - see LICENSE.txt
 
 using System;
+using System.Linq;
 using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal;
 using NUnit.Framework.Internal.Builders;
+using NUnit.TestData;
 
 namespace NUnit.Framework.Tests.Internal
 {
@@ -83,6 +85,20 @@ namespace NUnit.Framework.Tests.Internal
             var data = new TestFixtureData(Invalid);
 
             AssertEscapedAndMatchesXml(BuildFixture(data), FixtureDisplayName + "(\"" + Escaped + "\")");
+        }
+
+        [Test]
+        public void TestCaseInParameterizedFixture_FullNameIsEscaped_Issue4826()
+        {
+            // With TestName set, the fixture argument is not used for the name, so it never reaches DisplayName.
+            var data = new TestFixtureData("x") { TestName = "a\uFFFFb" };
+            TestSuite fixture = new NUnitTestFixtureBuilder().BuildFrom(
+                new TypeWrapper(typeof(InvalidXmlCharacterNameFixture)), PreFilter.Empty, data);
+
+            AssertEscapedAndMatchesXml(fixture, "a\\uffffb");
+
+            var testCase = (Test)fixture.Tests.OfType<ParameterizedMethodSuite>().Single().Tests.Single();
+            AssertEscapedAndMatchesXml(testCase, nameof(InvalidXmlCharacterNameFixture.ParameterizedMethod) + "(\"a\\uffffb\")");
         }
 
         // Lone surrogates cannot be stored in attribute metadata, so the values come from a source.
