@@ -11,9 +11,10 @@ namespace NUnit.Framework.NativeAotTests
 {
     internal static class Program
     {
-        private const int ExpectedTestCount = 21;
+        private const int ExpectedTestCount = 22;
 
         [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(AsyncTests))]
+        [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(EqualityTests))]
         private static int Main(string[] args)
         {
             // CoreCLR supplies a platform-assembly list even when PublishAot disables dynamic code in its runtimeconfig.
