@@ -28,6 +28,7 @@ namespace NUnit.Framework.Tests.Api
         private const string MissingFile = "junk.dll";
 
         private const string InvalidFilterElementMessage = "Invalid filter element: {0}";
+        private const int StopRunCompletionTimeout = 30_000;
 
         private static readonly IDictionary<string, object> EmptySettings = new Dictionary<string, object>();
         private static readonly IDictionary<string, object> ParsableSettings = new Dictionary<string, object>
@@ -76,6 +77,17 @@ namespace NUnit.Framework.Tests.Api
             _inconclusiveCount = 0;
 
             _activeTests = [];
+        }
+
+        [TearDown]
+        public void StopUnfinishedRun()
+        {
+            // A run that is still going sends its events to this fixture, which would count them in the next test.
+            if (_runner.IsTestRunning)
+            {
+                _runner.StopRun();
+                _runner.WaitForCompletion(StopRunCompletionTimeout);
+            }
         }
 
         #region Load
@@ -654,12 +666,9 @@ namespace NUnit.Framework.Tests.Api
 
             _runner.StopRun();
 
-            // A single test takes SINGLE_TEST_DELAY,
-            // For cooperative tests, we expect the test to cancel immediately.
-            // For non-cooperative tests, we wait twice as long so the test should be finished and no other should be started.
-            int cancelTestDelay = cooperative ? SlowTests.SINGLE_TEST_TIMEOUT / 2 : SlowTests.SINGLE_TEST_DELAY * 2;
-
-            var completionWasSignaled = _runner.WaitForCompletion(cancelTestDelay);
+            // Don't test how fast the run stops: a busy CI machine can stall the run for seconds (see #5648).
+            // That the stop worked shows in the results below: only the first test ran, and a cooperative test was cancelled.
+            var completionWasSignaled = _runner.WaitForCompletion(StopRunCompletionTimeout);
 
             // Write out status for debugging
             TestContext.Out.WriteLine($"No of started suites  {_suiteStartedCount}:");
