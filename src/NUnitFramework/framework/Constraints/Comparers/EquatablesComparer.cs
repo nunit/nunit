@@ -1,6 +1,9 @@
 // Copyright (c) Charlie Poole, Rob Prouse and Contributors. MIT License - see LICENSE.txt
 
 using System;
+#if !NETFRAMEWORK
+using System.Diagnostics.CodeAnalysis;
+#endif
 using System.Reflection;
 using NUnit.Framework.Internal;
 
@@ -67,6 +70,9 @@ namespace NUnit.Framework.Constraints.Comparers
             return mostDerived.Method;
         }
 
+#if !NETFRAMEWORK
+        [DynamicDependency(nameof(IEquatable<>.Equals), typeof(IEquatable<>))]
+#endif
         private static EquatableMethodImpl[] GetEquatableImplementations(Type type)
         {
             static bool IsIEquatableOfT(Type t) => t.IsGenericType && t.GetGenericTypeDefinition() == typeof(IEquatable<>);
@@ -76,8 +82,7 @@ namespace NUnit.Framework.Constraints.Comparers
 
             for (var i = 0; i < interfaces.Length; i++)
             {
-                var iMap = type.GetInterfaceMap(interfaces[i]);
-                var method = iMap.TargetMethods[0];
+                var method = interfaces[i].GetMethod(nameof(IEquatable<>.Equals))!;
 
                 implementations[i] = new EquatableMethodImpl(method, method.GetParameters()[0].ParameterType);
             }

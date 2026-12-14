@@ -113,8 +113,9 @@ The other test projects contain tests designed to fail purposely for integration
 ### NativeAOT regression tests
 
 The standalone `src/NUnitFramework/nativeaot-tests` executable covers task and
-value-task results, exceptions, cancellation, async lifecycle methods, and
-continuations on the `[SingleThreaded]` synchronization context under NativeAOT (see [#5358](https://github.com/nunit/nunit/issues/5358)).
+value-task results, exceptions, cancellation, async lifecycle methods,
+continuations on the `[SingleThreaded]` synchronization context, and explicit
+`IEquatable<T>` dispatch under NativeAOT (see [#5358](https://github.com/nunit/nunit/issues/5358)).
 It is intentionally separate from `dotnet test`: running these tests on CoreCLR
 does not exercise the NativeAOT dispatch path.
 
@@ -133,7 +134,7 @@ dotnet publish src/NUnitFramework/nativeaot-tests/nunit.nativeaot.tests.csproj \
 
 Use the appropriate native runtime identifier on other platforms. This executable
 preserves its fixture explicitly rather than rooting the entire application.
-It requires dynamic code to be disabled, all 21 regression cases to pass, and the
+It requires dynamic code to be disabled, all 22 regression cases to pass, and the
 overall result to be Passed (so a failing one-time setup or teardown is caught);
 running it on CoreCLR, filtering out cases, or discovering no tests fails the
 verification. Update the expected count in `Program.cs` when adding test cases.
@@ -141,10 +142,10 @@ The synchronous exception constraints deliberately pass faulted and canceled
 tasks through NUnit's await adapters instead of awaiting them directly in C#.
 NUnit still emits trimming/AOT analysis warnings for other reflection-based
 features; this project leaves those diagnostics visible, but does not promote
-them to errors. It retains complete metadata to isolate task awaiting from
-unrelated reflection issues, including `IEquatable<T>` dispatch when comparing
-cancellation tokens. Passing this bounded suite does not establish support for
-arbitrary applications with default metadata trimming.
+them to errors. It uses the default NativeAOT metadata settings, not the
+`IlcGenerateCompleteTypeMetadata` or `IlcTrimMetadata` overrides. Passing this
+bounded suite does not establish support for arbitrary applications or all
+reflection-based NUnit features.
 
 NativeAOT cannot generate arbitrary closed generic test methods at runtime.
 Preserving the generic method's metadata with `DynamicDependency` is not enough:
