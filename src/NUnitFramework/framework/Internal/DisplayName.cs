@@ -234,12 +234,12 @@ namespace NUnit.Framework.Internal
                         }
                     }
                     builder.Append('\"');
-                    display = builder.ToString();
+                    display = XmlExtensions.EscapeInvalidXmlCharacters(builder.ToString());
                 }
             }
             else if (arg is char c)
             {
-                display = "\'" + EscapeSingleChar(c) + "\'";
+                display = XmlExtensions.EscapeInvalidXmlCharacters("\'" + EscapeSingleChar(c) + "\'");
             }
             else if (arg is Exception e)
             {
