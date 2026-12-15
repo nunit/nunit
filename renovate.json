@@ -7,10 +7,15 @@
       "matchManagers": ["nuget"],
       "matchPackageNames": [
         "Microsoft.CodeAnalysis.CSharp",
-        "Microsoft.CodeAnalysis.Analyzers",
-        "Microsoft.CodeAnalysis.CSharp.CodeStyle"
+        "Microsoft.CodeAnalysis.Analyzers"
       ],
       "groupName": "Roslyn"
+    },
+    {
+      "description": "CodeStyle runs inside the compiler and needs a .NET SDK with the same Roslyn version, so it gets a PR of its own that waits for the SDK",
+      "matchManagers": ["nuget"],
+      "matchPackageNames": ["Microsoft.CodeAnalysis.CSharp.CodeStyle"],
+      "groupName": "Roslyn CodeStyle"
     },
     {
       "matchManagers": ["nuget"],
