@@ -58,6 +58,8 @@ namespace NUnit.Framework.Constraints
         private const string Fmt_Default = "<{0}>";
         private const string Fmt_ExceptionThrown = "<! {0} !>";
 
+        private static readonly char[] DotOrE = { '.', 'E', 'e' };
+
         /// <summary>
         /// Current head of chain of value formatters. Public for testing.
         /// </summary>
@@ -363,7 +365,7 @@ namespace NUnit.Framework.Constraints
             {
                 string s = d.ToString("G17", CultureInfo.InvariantCulture);
 
-                if (s.IndexOf('.') > 0)
+                if (s.IndexOfAny(DotOrE) >= 0)
                     return s + "d";
                 else
                     return s + ".0d";
@@ -380,7 +382,7 @@ namespace NUnit.Framework.Constraints
             {
                 string s = f.ToString("G9", CultureInfo.InvariantCulture);
 
-                if (s.IndexOf('.') > 0)
+                if (s.IndexOfAny(DotOrE) >= 0)
                     return s + "f";
                 else
                     return s + ".0f";

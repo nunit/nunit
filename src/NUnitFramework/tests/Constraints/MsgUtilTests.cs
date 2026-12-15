@@ -92,6 +92,20 @@ namespace NUnit.Framework.Tests.Constraints
             Assert.That(s, Has.Length.EqualTo(20)); // add 3 for leading 0, decimal and trailing d
         }
 
+        [TestCase(1E+20, "1E+20d")]
+        [TestCase(1E+5, "100000.0d")]
+        public static void FormatValue_DoubleWithExponentIsWrittenWithTrailingD(double value, string expected)
+        {
+            Assert.That(MsgUtils.FormatValue(value), Is.EqualTo(expected));
+        }
+
+        [TestCase(1E+10f, "1E+10f")]
+        [TestCase(1E+5f, "100000.0f")]
+        public static void FormatValue_FloatWithExponentIsWrittenWithTrailingF(float value, string expected)
+        {
+            Assert.That(MsgUtils.FormatValue(value), Is.EqualTo(expected));
+        }
+
         [Test]
         public static void FormatValue_DecimalIsWrittenWithTrailingM()
         {
