@@ -363,7 +363,7 @@ namespace NUnit.Framework.Constraints
             {
                 string s = d.ToString("G17", CultureInfo.InvariantCulture);
 
-                if (s.IndexOf('.') > 0)
+                if (s.Contains('.') || s.Contains('E') || s.Contains('e'))
                     return s + "d";
                 else
                     return s + ".0d";
@@ -380,7 +380,7 @@ namespace NUnit.Framework.Constraints
             {
                 string s = f.ToString("G9", CultureInfo.InvariantCulture);
 
-                if (s.IndexOf('.') > 0)
+                if (s.Contains('.') || s.Contains('E') || s.Contains('e'))
                     return s + "f";
                 else
                     return s + ".0f";
