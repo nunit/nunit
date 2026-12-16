@@ -250,18 +250,6 @@ namespace NUnit.Framework.Constraints
             {
                 return TallyResultCore(expectedDoubles, actualDoubles, comparer);
             }
-            // float and Half are also listed so that NativeAOT, which may not be able to use the generic path below,
-            // compares them exactly instead of applying DefaultFloatingPointTolerance in the object-based fallback.
-            else if (expected is IEnumerable<float> expectedFloats && actual is IEnumerable<float> actualFloats)
-            {
-                return TallyResultCore(expectedFloats, actualFloats, comparer);
-            }
-#if !NETFRAMEWORK
-            else if (expected is IEnumerable<Half> expectedHalfs && actual is IEnumerable<Half> actualHalfs)
-            {
-                return TallyResultCore(expectedHalfs, actualHalfs, comparer);
-            }
-#endif
             else if (expected is StringCollection expectedStringCollection && actual is StringCollection actualStringCollection)
             {
                 return TallyResultCore(ToStringList(expectedStringCollection), ToStringList(actualStringCollection), comparer);
@@ -269,11 +257,22 @@ namespace NUnit.Framework.Constraints
             else
             {
                 var underlyingType = expected.GetType().FindPrimaryEnumerableInterfaceGenericTypeArgument();
-                if (underlyingType is not null && underlyingType == actual.GetType().FindPrimaryEnumerableInterfaceGenericTypeArgument()
-                    && Reflect.CanMakeGenericCodeFor(underlyingType))
+                if (underlyingType is not null && underlyingType == actual.GetType().FindPrimaryEnumerableInterfaceGenericTypeArgument())
                 {
-                    var method = TallyResultCoreMethod.MakeGenericMethod(underlyingType);
-                    return (CollectionTallyResult)method.Invoke(null, [expected, actual, comparer])!;
+                    if (Reflect.CanMakeGenericCodeFor(underlyingType))
+                    {
+                        var method = TallyResultCoreMethod.MakeGenericMethod(underlyingType);
+                        return (CollectionTallyResult)method.Invoke(null, [expected, actual, comparer])!;
+                    }
+
+                    // NativeAOT can't create TallyResultCore<T> for this value type. The object-based tally below would
+                    // apply DefaultFloatingPointTolerance to these types, while the typed tally compares them exactly.
+                    if (underlyingType == typeof(float))
+                        return TallyResultCore((IEnumerable<float>)expected, (IEnumerable<float>)actual, comparer);
+#if !NETFRAMEWORK
+                    if (underlyingType == typeof(Half))
+                        return TallyResultCore((IEnumerable<Half>)expected, (IEnumerable<Half>)actual, comparer);
+#endif
                 }
 
                 // Fallback to object-based approach for non-generic collections, generic collections of different underlying type,

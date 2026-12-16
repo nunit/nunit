@@ -74,6 +74,7 @@ namespace NUnit.Framework.NativeAotTests
             Assert.That(new[] { new CollectionItem(1), new CollectionItem(2) }, Is.Unique);
             Assert.That(new ArrayList { new CollectionItem(1), new CollectionItem(2) }, Is.Unique);
             Assert.That(new ArrayList { 'a', 'A' }, Is.Not.Unique.IgnoreCase);
+            Assert.That(new ArrayList { ' ', null, '\t' }, Is.Not.Unique.IgnoreWhiteSpace);
 
             // object.Equals always returns false for this type, so this checks that IEquatable<T>.Equals is used.
             Assert.That(new[] { new ExplicitEquatableValue(1), new ExplicitEquatableValue(1) }, Is.Not.Unique);
