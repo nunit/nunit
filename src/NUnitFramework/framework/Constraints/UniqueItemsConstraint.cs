@@ -103,11 +103,8 @@ namespace NUnit.Framework.Constraints
                 if (itemsType == typeof(char) && allTypes.Count != allItems.Count)
                     itemsType = typeof(char?);
 
-                if (IsTypeSafeForFastPath(itemsType))
+                if (IsTypeSafeForFastPath(itemsType) && Reflect.CanMakeGenericCodeFor(itemsType))
                 {
-                    if (!Reflect.CanMakeGenericCodeFor(itemsType))
-                        return TryStringsOrCharsUniqueUsingModifiers(itemsType, allItems) ?? (ICollection)ItemsUnique(allItems);
-
                     var itemsOfT = ItemsCastMethod.MakeGenericMethod(itemsType).Invoke(null, new[] { actual })!;
 
                     return TryStringsOrCharsUniqueUsingModifiers(itemsType, (IEnumerable)itemsOfT)
@@ -158,12 +155,10 @@ namespace NUnit.Framework.Constraints
             Type? memberType = GetGenericTypeArgument(actual);
             if (memberType is null)
                 return TryInferFastPath(actual);
-            else if (!IsTypeSafeForFastPath(memberType))
+            // NativeAOT may not have ItemsUnique<T> for a value type. Hashing boxed items would use object.Equals
+            // instead of IEquatable<T>.Equals, so use NUnit's comparer instead.
+            else if (!IsTypeSafeForFastPath(memberType) || !Reflect.CanMakeGenericCodeFor(memberType))
                 return OriginalAlgorithm(actual);
-
-            // NativeAOT may not have ItemsUnique<T> for a value type, so hash the items as objects instead.
-            if (!Reflect.CanMakeGenericCodeFor(memberType))
-                return TryStringsOrCharsUniqueUsingModifiers(memberType, actual) ?? (ICollection)ItemsUnique(actual.Cast<object>());
 
             return TryStringsOrCharsUniqueUsingModifiers(memberType, actual)
                 ?? (ICollection)ItemsUniqueMethod.MakeGenericMethod(memberType).Invoke(null, new object[] { actual })!;
@@ -222,9 +217,9 @@ namespace NUnit.Framework.Constraints
             if (itemType == typeof(string))
                 return (ICollection)StringsUniqueIgnoringCaseOrWhiteSpaceOrLineEndingFormat((IEnumerable<string>)items);
             if (itemType == typeof(char))
-                return (ICollection)CharsUniqueUsingModifiers(items.Cast<char>());
+                return (ICollection)CharsUniqueUsingModifiers((IEnumerable<char>)items);
             if (itemType == typeof(char?))
-                return (ICollection)NullableCharsUniqueUsingModifiers(items.Cast<char?>());
+                return (ICollection)NullableCharsUniqueUsingModifiers((IEnumerable<char?>)items);
 
             return null;
         }

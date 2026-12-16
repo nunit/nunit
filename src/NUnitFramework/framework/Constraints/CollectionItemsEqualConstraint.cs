@@ -250,6 +250,18 @@ namespace NUnit.Framework.Constraints
             {
                 return TallyResultCore(expectedDoubles, actualDoubles, comparer);
             }
+            // float and Half are also listed so that NativeAOT, which may not be able to use the generic path below,
+            // compares them exactly instead of applying DefaultFloatingPointTolerance in the object-based fallback.
+            else if (expected is IEnumerable<float> expectedFloats && actual is IEnumerable<float> actualFloats)
+            {
+                return TallyResultCore(expectedFloats, actualFloats, comparer);
+            }
+#if !NETFRAMEWORK
+            else if (expected is IEnumerable<Half> expectedHalfs && actual is IEnumerable<Half> actualHalfs)
+            {
+                return TallyResultCore(expectedHalfs, actualHalfs, comparer);
+            }
+#endif
             else if (expected is StringCollection expectedStringCollection && actual is StringCollection actualStringCollection)
             {
                 return TallyResultCore(ToStringList(expectedStringCollection), ToStringList(actualStringCollection), comparer);

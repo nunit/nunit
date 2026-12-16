@@ -138,7 +138,7 @@ dotnet publish src/NUnitFramework/nativeaot-tests/nunit.nativeaot.tests.csproj \
 
 Use the appropriate native runtime identifier on other platforms. This executable
 preserves its fixture explicitly rather than rooting the entire application.
-It requires dynamic code to be disabled, all 28 regression cases to pass, and the
+It requires dynamic code to be disabled, all 29 regression cases to pass, and the
 overall result to be Passed (so a failing one-time setup or teardown is caught);
 running it on CoreCLR, filtering out cases, or discovering no tests fails the
 verification. Update the expected count in `Program.cs` when adding test cases.

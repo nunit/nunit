@@ -3,6 +3,7 @@
 
 using System.Collections;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using NUnit.Framework.Constraints;
 using NUnit.Framework.Internal;
 
@@ -24,6 +25,9 @@ namespace NUnit.Framework.NativeAotTests
 
             var items = new[] { new CollectionItem(1), new CollectionItem(2) };
             Assert.That(items, Has.Exactly(1).EqualTo(new CollectionItem(2)));
+
+            // A value-type collection of reference-type items.
+            Assert.That(ImmutableArray.Create("a", "b"), Has.All.Not.Empty);
         }
 
         [Test]
@@ -42,6 +46,14 @@ namespace NUnit.Framework.NativeAotTests
             Assert.That(items, Is.EquivalentTo(new[] { new CollectionItem(2), new CollectionItem(1) }));
             Assert.That(items, Is.Not.EquivalentTo(new[] { new CollectionItem(2), new CollectionItem(3) }));
             Assert.That(items, Is.SubsetOf(new[] { new CollectionItem(3), new CollectionItem(2), new CollectionItem(1) }));
+            Assert.That(new[] { new ExplicitEquatableValue(1) }, Is.EquivalentTo(new[] { new ExplicitEquatableValue(1) }));
+        }
+
+        [Test]
+        [DefaultFloatingPointTolerance(0.1)]
+        public void EquivalentFloatCollectionsIgnoreDefaultTolerance()
+        {
+            Assert.That(new[] { 1f }, Is.Not.EquivalentTo(new[] { 1.05f }));
         }
 
         [Test]
@@ -62,6 +74,10 @@ namespace NUnit.Framework.NativeAotTests
             Assert.That(new[] { new CollectionItem(1), new CollectionItem(2) }, Is.Unique);
             Assert.That(new ArrayList { new CollectionItem(1), new CollectionItem(2) }, Is.Unique);
             Assert.That(new ArrayList { 'a', 'A' }, Is.Not.Unique.IgnoreCase);
+
+            // object.Equals always returns false for this type, so this checks that IEquatable<T>.Equals is used.
+            Assert.That(new[] { new ExplicitEquatableValue(1), new ExplicitEquatableValue(1) }, Is.Not.Unique);
+            Assert.That(new ArrayList { new ExplicitEquatableValue(1), new ExplicitEquatableValue(1) }, Is.Not.Unique);
         }
 
         [Test]
