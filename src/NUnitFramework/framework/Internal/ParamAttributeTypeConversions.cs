@@ -95,6 +95,12 @@ namespace NUnit.Framework.Internal
 
             if (convert)
             {
+                if (underlyingTargetType == typeof(nuint))
+                {
+                    convertedValue = checked((nuint)System.Convert.ToUInt64(value, CultureInfo.InvariantCulture));
+                    return true;
+                }
+
                 convertedValue = System.Convert.ChangeType(value, underlyingTargetType, CultureInfo.InvariantCulture);
                 return true;
             }

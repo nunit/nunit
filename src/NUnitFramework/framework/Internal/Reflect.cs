@@ -347,7 +347,7 @@ namespace NUnit.Framework.Internal
         /// </summary>
         private static readonly Dictionary<Type, HashSet<Type>> NUnitConversions = new()
         {
-            [typeof(int)] = [typeof(sbyte), typeof(byte), typeof(short), typeof(long), typeof(double), typeof(decimal)],
+            [typeof(int)] = [typeof(sbyte), typeof(byte), typeof(short), typeof(long), typeof(double), typeof(decimal), typeof(uint), typeof(ushort), typeof(ulong), typeof(nuint)],
             [typeof(string)] = [typeof(decimal), typeof(DateTime)],
             [typeof(double)] = [typeof(decimal)],
         };

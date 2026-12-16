@@ -44,6 +44,28 @@ namespace NUnit.TestData.TestCaseAttributeFixture
             return x + y;
         }
 
+#pragma warning disable NUnit1001 // The value of the argument cannot be assigned to the parameter
+        [TestCase(-1)]
+        public void MethodCausesUIntConversionOverflow(uint x)
+        {
+        }
+
+        [TestCase(-1)]
+        public void MethodCausesUShortConversionOverflow(ushort x)
+        {
+        }
+
+        [TestCase(-1)]
+        public void MethodCausesULongConversionOverflow(ulong x)
+        {
+        }
+
+        [TestCase(-1)]
+        public void MethodCausesNUIntConversionOverflow(nuint x)
+        {
+        }
+#pragma warning restore NUnit1001
+
         [TestCase(1, ExpectedResult = 1)]
         public void VoidTestCaseWithExpectedResult(int value)
         {
