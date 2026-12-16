@@ -172,7 +172,7 @@ namespace NUnit.Framework.Tests.Internal
             // Test with byte to verify special formatting (e.g., byte.MaxValue)
             var caseData = new TestCaseData(255).SetArgDisplayNames((byte)255);
             Assert.That(caseData.ArgDisplayNames, Has.Length.EqualTo(1));
-            Assert.That(caseData.ArgDisplayNames![0], Is.EqualTo("255"));
+            Assert.That(caseData.ArgDisplayNames![0], Is.EqualTo("byte.MaxValue"));
 
             // Test with null value
             var caseDataWithNull = new TestCaseData((object?)null).SetArgDisplayNames((object?)null);
@@ -180,7 +180,38 @@ namespace NUnit.Framework.Tests.Internal
 
             var fixtureData = new TestFixtureData(255).SetArgDisplayNames((byte)255);
             Assert.That(fixtureData.ArgDisplayNames, Has.Length.EqualTo(1));
-            Assert.That(fixtureData.ArgDisplayNames![0], Is.EqualTo("255"));
+            Assert.That(fixtureData.ArgDisplayNames![0], Is.EqualTo("byte.MaxValue"));
+        }
+
+        private static readonly TestCaseData[] ObjectsFormattedLikeDefaultTestNames =
+        [
+            new TestCaseData(string.Empty, "\"\""),
+            new TestCaseData(1L, "1L"),
+            new TestCaseData(new[] { 1, 2 }, "[1, 2]"),
+            new TestCaseData(double.NaN, "double.NaN"),
+        ];
+
+        [TestCaseSource(nameof(ObjectsFormattedLikeDefaultTestNames))]
+        public static void ArgDisplayNamesWithObjectsAreFormattedLikeDefaultTestNames(object value, string expected)
+        {
+            var caseData = new TestCaseData(value).SetArgDisplayNames(value);
+            Assert.That(caseData.ArgDisplayNames, Is.EqualTo(new[] { expected }));
+
+            var fixtureData = new TestFixtureData(value).SetArgDisplayNames(value);
+            Assert.That(fixtureData.ArgDisplayNames, Is.EqualTo(new[] { expected }));
+        }
+
+        [Test]
+        public static void LongStringArgDisplayNameIsCutOnlyForFixtures()
+        {
+            // Default test case names don't cut strings; default fixture names cut them at 40 characters.
+            object value = new string('a', 50);
+
+            var caseData = new TestCaseData(value).SetArgDisplayNames(value);
+            Assert.That(caseData.ArgDisplayNames, Is.EqualTo(new[] { "\"" + new string('a', 50) + "\"" }));
+
+            var fixtureData = new TestFixtureData(value).SetArgDisplayNames(value);
+            Assert.That(fixtureData.ArgDisplayNames, Is.EqualTo(new[] { "\"" + new string('a', 37) + "...\"" }));
         }
 
         [Test]

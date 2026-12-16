@@ -1236,8 +1236,7 @@ namespace NUnit.Framework.Tests.Attributes
 
             object argName = new int[] { 3, 4, 5 };
 
-            string expectedFormattedArgName =
-                Framework.Constraints.MsgUtils.FormatValue(argName);
+            string expectedFormattedArgName = "[3, 4, 5]";
 
             // Act
             TestCaseData<int> result = sut.SetArgDisplayNames(argName);
@@ -1401,8 +1400,7 @@ namespace NUnit.Framework.Tests.Attributes
 
             object argName = new int[] { 3, 4, 5 };
 
-            string expectedFormattedArgName =
-                Framework.Constraints.MsgUtils.FormatValue(argName);
+            string expectedFormattedArgName = "[3, 4, 5]";
 
             // Act
             TestCaseData<int, int> result = sut.SetArgDisplayNames(argName);
@@ -1566,8 +1564,7 @@ namespace NUnit.Framework.Tests.Attributes
 
             object argName = new int[] { 3, 4, 5 };
 
-            string expectedFormattedArgName =
-                Framework.Constraints.MsgUtils.FormatValue(argName);
+            string expectedFormattedArgName = "[3, 4, 5]";
 
             // Act
             TestCaseData<int, int, int> result = sut.SetArgDisplayNames(argName);
@@ -1731,8 +1728,7 @@ namespace NUnit.Framework.Tests.Attributes
 
             object argName = new int[] { 3, 4, 5 };
 
-            string expectedFormattedArgName =
-                Framework.Constraints.MsgUtils.FormatValue(argName);
+            string expectedFormattedArgName = "[3, 4, 5]";
 
             // Act
             TestCaseData<int, int, int, int> result = sut.SetArgDisplayNames(argName);
@@ -1896,8 +1892,7 @@ namespace NUnit.Framework.Tests.Attributes
 
             object argName = new int[] { 3, 4, 5 };
 
-            string expectedFormattedArgName =
-                Framework.Constraints.MsgUtils.FormatValue(argName);
+            string expectedFormattedArgName = "[3, 4, 5]";
 
             // Act
             TestCaseData<int, int, int, int, int> result = sut.SetArgDisplayNames(argName);

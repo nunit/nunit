@@ -15,7 +15,7 @@ namespace NUnit.Framework.Internal
     /// </summary>
     public static class TypeHelper
     {
-        private const int StringMax = 40;
+        internal const int StringMax = 40;
 
         /// <param name="type">The type to evaluate.</param>
         extension(Type type)
