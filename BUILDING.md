@@ -114,8 +114,8 @@ The other test projects contain tests designed to fail purposely for integration
 
 The standalone `src/NUnitFramework/nativeaot-tests` executable covers task and
 value-task results, exceptions, cancellation, async lifecycle methods,
-continuations on the `[SingleThreaded]` synchronization context, and explicit
-`IEquatable<T>` dispatch under NativeAOT (see [#5358](https://github.com/nunit/nunit/issues/5358)).
+continuations on the `[SingleThreaded]` synchronization context, explicit
+`IEquatable<T>` dispatch, and `ArraySegment<T>` equality under NativeAOT (see [#5358](https://github.com/nunit/nunit/issues/5358)).
 It is intentionally separate from `dotnet test`: running these tests on CoreCLR
 does not exercise the NativeAOT dispatch path.
 
@@ -134,7 +134,7 @@ dotnet publish src/NUnitFramework/nativeaot-tests/nunit.nativeaot.tests.csproj \
 
 Use the appropriate native runtime identifier on other platforms. This executable
 preserves its fixture explicitly rather than rooting the entire application.
-It requires dynamic code to be disabled, all 22 regression cases to pass, and the
+It requires dynamic code to be disabled, all 24 regression cases to pass, and the
 overall result to be Passed (so a failing one-time setup or teardown is caught);
 running it on CoreCLR, filtering out cases, or discovering no tests fails the
 verification. Update the expected count in `Program.cs` when adding test cases.
