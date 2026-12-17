@@ -3,6 +3,9 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+#if !NETFRAMEWORK
+using System.Diagnostics.CodeAnalysis;
+#endif
 using System.Text;
 
 namespace NUnit.Framework.Constraints
@@ -519,6 +522,10 @@ namespace NUnit.Framework.Constraints
 
         // Currently, we only adjust for ArraySegments that have a
         // null array reference. Others could be added in the future.
+#if !NETFRAMEWORK
+        [DynamicDependency("Array", typeof(ArraySegment<>))]
+        [DynamicDependency("#ctor(`0[])", typeof(ArraySegment<>))]
+#endif
         private static void AdjustArgumentIfNeeded<T>(ref T arg)
         {
             if (arg is not null)
