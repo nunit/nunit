@@ -20,6 +20,12 @@ namespace NUnit.Framework.Tests.Internal
         }
 
         [Test]
+        public static void CanBuildFromReturnsFalseForNestedGenericHelper()
+        {
+            Assert.That(new DefaultSuiteBuilder().CanBuildFrom(new TypeWrapper(typeof(Helper<>))), Is.False);
+        }
+
+        [Test]
         public static void BuildFromReturnsImpliedFixture()
         {
             var suite = new DefaultSuiteBuilder().BuildFrom(new TypeWrapper(typeof(ImpliedFixture))) as TestFixture;
@@ -102,6 +108,10 @@ namespace NUnit.Framework.Tests.Internal
             ITest? testInDerivedClass = suite.Tests.SingleOrDefault(x => x.Name == nameof(BaseClassWithTests.VirtualTestInBaseClass));
             Assert.That(testInDerivedClass, Is.Not.Null);
             Assert.That(testInDerivedClass.RunState, Is.EqualTo(RunState.Ignored));
+        }
+
+        private sealed class Helper<T>
+        {
         }
     }
 }
