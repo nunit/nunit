@@ -110,6 +110,22 @@ namespace NUnit.Framework.Tests.Constraints
         }
 
         [Test]
+        public void FailureMessage_ShowsUnionHoldingNullEquivalentAsTheUnion()
+        {
+            // "But was:" shows the actual value, which is the union. A union holding null prints as the union, not as null,
+            // so a union holding a null-equivalent prints as the union too, not as the formatted value.
+#pragma warning disable NUnit2023 // Invalid NullConstraint usage
+            var ex = Assert.Throws<AssertionException>(() => Assert.That(default(GeneratedUnionType), Is.Not.Null));
+            Assert.That(ex.Message, Does.Contain("But was:  GeneratedUnionType()"));
+
+            TestContext.AddNullEquivalent<UnionMember>(_ => true, "<missing>");
+
+            ex = Assert.Throws<AssertionException>(() => Assert.That(new GeneratedUnionType(new UnionMember()), Is.Not.Null));
+#pragma warning restore NUnit2023 // Invalid NullConstraint usage
+            Assert.That(ex.Message, Does.Contain("But was:  GeneratedUnionType(UnionMember { })").And.Not.Contain("<missing>"));
+        }
+
+        [Test]
         public void PredicatesCombine()
         {
             TestContext.AddNullEquivalent<Handle>(h => h.Id == 0);
