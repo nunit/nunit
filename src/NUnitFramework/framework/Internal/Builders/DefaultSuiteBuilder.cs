@@ -41,8 +41,8 @@ namespace NUnit.Framework.Internal.Builders
             // be some kind of error shown?
             if (typeInfo.IsGenericTypeDefinition)
             {
-                return typeInfo.Type.DeclaringType is not null &&
-                       typeInfo.Type.DeclaringType.HasAttribute<IFixtureBuilder>(true);
+                if (typeInfo.Type.DeclaringType?.HasAttribute<IFixtureBuilder>(true) is false)
+                    return false;
             }
 
             return typeInfo.HasMethodWithAttribute(typeof(IImplyFixture));
