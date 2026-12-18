@@ -16,7 +16,18 @@ namespace NUnit.Framework.Internal
         /// Initializes a new instance of the <see cref="ParameterizedMethodSuite"/> class.
         /// </summary>
         public ParameterizedMethodSuite(IMethodInfo method)
-            : base(method.TypeInfo.FullName, method.Name)
+            : this(method, null)
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="ParameterizedMethodSuite"/> class
+        /// whose full name is prefixed with the full name of the given parent suite.
+        /// </summary>
+        /// <param name="method">The method for which the suite is built.</param>
+        /// <param name="parentSuite">The suite containing the method, or null to use the full name of the method's type.</param>
+        internal ParameterizedMethodSuite(IMethodInfo method, Test? parentSuite)
+            : base(parentSuite?.FullName ?? method.TypeInfo.FullName, method.Name)
         {
             base.Method = method;
             _isTheory = method.IsDefined<TheoryAttribute>(true);

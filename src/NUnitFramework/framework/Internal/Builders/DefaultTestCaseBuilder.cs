@@ -103,7 +103,7 @@ namespace NUnit.Framework.Internal.Builders
                 }
 
                 return builders.Count > 0 && method.GetParameters().Length > 0 || tests.Count > 0
-                    ? BuildParameterizedMethodSuite(method, tests)
+                    ? BuildParameterizedMethodSuite(method, tests, parentSuite)
                     : BuildSingleTestMethod(method, parentSuite);
             }
             catch (Exception ex)
@@ -123,9 +123,10 @@ namespace NUnit.Framework.Internal.Builders
         /// </summary>
         /// <param name="method">The method for which a test is to be built.</param>
         /// <param name="tests">The list of test cases to include.</param>
-        private Test BuildParameterizedMethodSuite(IMethodInfo method, IEnumerable<TestMethod> tests)
+        /// <param name="parentSuite">The test suite to which the new suite would be added, or null.</param>
+        private Test BuildParameterizedMethodSuite(IMethodInfo method, IEnumerable<TestMethod> tests, Test? parentSuite)
         {
-            ParameterizedMethodSuite methodSuite = new ParameterizedMethodSuite(method);
+            ParameterizedMethodSuite methodSuite = new ParameterizedMethodSuite(method, parentSuite);
             methodSuite.ApplyAttributesToTest(method.MethodInfo);
 
             foreach (TestMethod test in tests)
