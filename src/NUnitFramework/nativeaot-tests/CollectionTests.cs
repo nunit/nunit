@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -54,6 +55,7 @@ namespace NUnit.Framework.NativeAotTests
         public void EquivalentFloatCollectionsIgnoreDefaultTolerance()
         {
             Assert.That(new[] { 1f }, Is.Not.EquivalentTo(new[] { 1.05f }));
+            Assert.That(new[] { (Half)1 }, Is.Not.EquivalentTo(new[] { (Half)1.05 }));
         }
 
         [Test]
