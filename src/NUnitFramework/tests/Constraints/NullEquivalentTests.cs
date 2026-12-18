@@ -1,0 +1,278 @@
+// Copyright (c) Charlie Poole, Rob Prouse and Contributors. MIT License - see LICENSE.txt
+
+using System;
+using System.Collections;
+using System.Threading.Tasks;
+using NUnit.Framework.Internal;
+using NUnit.TestData;
+
+namespace NUnit.Framework.Tests.Constraints
+{
+    [TestFixture]
+    public class NullEquivalentTests
+    {
+        private static readonly Handle Valid = new(1);
+
+        [Test]
+        public void WithoutPredicate_SentinelIsNotNull()
+        {
+            Assert.That(Handle.Invalid, Is.Not.Null);
+        }
+
+        [Test]
+        public void NullConstraint_UsesPredicate()
+        {
+            TestContext.AddNullEquivalent<Handle>(h => h.Id == 0);
+
+            Assert.That(Handle.Invalid, Is.Null);
+            Assert.That(Valid, Is.Not.Null);
+            Assert.That(new[] { Valid }, Is.All.Not.Null);
+            Assert.That(new[] { Handle.Invalid }, Has.None.Not.Null);
+        }
+
+        [Test]
+        public void NotNull_FailsForNullEquivalent()
+        {
+            TestContext.AddNullEquivalent<Handle>(h => h.Id == 0);
+
+            Assert.Throws<AssertionException>(() => Assert.That(Handle.Invalid, Is.Not.Null));
+            Assert.Throws<AssertionException>(() => Assert.That(Valid, Is.Null));
+        }
+
+        [Test]
+        public void PredicateAppliesToDerivedTypes()
+        {
+            TestContext.AddNullEquivalent<Handle>(h => h.Id == 0);
+
+            Assert.That(new DerivedHandle(0), Is.Null);
+            Assert.That(new DerivedHandle(1), Is.Not.Null);
+        }
+
+        [Test]
+        public void PredicateCanBeAddedForInterfacesAndObject()
+        {
+            TestContext.AddNullEquivalent<IClosable>(c => c.IsClosed);
+            TestContext.AddNullEquivalent<object>(o => o is string { Length: 0 });
+
+            Assert.That(new Closable { IsClosed = true }, Is.Null);
+            Assert.That(new Closable(), Is.Not.Null);
+            Assert.That(string.Empty, Is.Null);
+            Assert.That("text", Is.Not.Null);
+        }
+
+        [Test]
+        public void UnionHoldingNullEquivalent_IsNull()
+        {
+            // The analyzer doesn't know that a union holding null, or a null-equivalent, is null.
+#pragma warning disable NUnit2023 // Invalid NullConstraint usage
+            Assert.That(default(GeneratedUnionType), Is.Null);
+            Assert.That(new GeneratedUnionType(new UnionMember()), Is.Not.Null);
+
+            TestContext.AddNullEquivalent<UnionMember>(_ => true);
+
+            Assert.That(new GeneratedUnionType(new UnionMember()), Is.Null);
+            Assert.That(new GeneratedUnionType(42), Is.Not.Null);
+#pragma warning restore NUnit2023 // Invalid NullConstraint usage
+        }
+
+        [Test]
+        public void FailureMessage_DoesNotEnumerateNullEquivalent()
+        {
+            TestContext.AddNullEquivalent<DetachedRange>(r => ReferenceEquals(r, DetachedRange.Detached));
+
+            var ex = Assert.Throws<AssertionException>(() => Assert.That(DetachedRange.Detached, Is.Not.Null));
+            Assert.That(ex.Message, Does.Contain("Expected: not null").And.Contain("But was:  null NullEquivalentTests+DetachedRange"));
+        }
+
+        [Test]
+        public void FailureMessage_UsesFormattedValue()
+        {
+            TestContext.AddNullEquivalent<Handle>(h => h.Id == 0, "<released handle>");
+
+            var ex = Assert.Throws<AssertionException>(() => Assert.That(Handle.Invalid, Is.Not.Null));
+            Assert.That(ex.Message, Does.Contain("But was:  <released handle>"));
+
+            ex = Assert.Throws<AssertionException>(() => Assert.That(Valid, Is.Null));
+            Assert.That(ex.Message, Does.Contain("But was:  <Handle(1)>"));
+        }
+
+        [Test]
+        public void FailureMessage_UsesFormattedValueOfLastMatchingPredicate()
+        {
+            TestContext.AddNullEquivalent<Handle>(h => h.Id <= 0, "<invalid handle>");
+            TestContext.AddNullEquivalent<Handle>(h => h.Id == 0, "<released handle>");
+
+            var ex = Assert.Throws<AssertionException>(() => Assert.That(Handle.Invalid, Is.Not.Null));
+            Assert.That(ex.Message, Does.Contain("But was:  <released handle>"));
+
+            ex = Assert.Throws<AssertionException>(() => Assert.That(new Handle(-1), Is.Not.Null));
+            Assert.That(ex.Message, Does.Contain("But was:  <invalid handle>"));
+        }
+
+        [Test]
+        public void FailureMessage_ShowsUnionHoldingNullEquivalentAsTheUnion()
+        {
+            // "But was:" shows the actual value, which is the union. A union holding null prints as the union, not as null,
+            // so a union holding a null-equivalent prints as the union too, not as the formatted value.
+#pragma warning disable NUnit2023 // Invalid NullConstraint usage
+            var ex = Assert.Throws<AssertionException>(() => Assert.That(default(GeneratedUnionType), Is.Not.Null));
+            Assert.That(ex.Message, Does.Contain("But was:  GeneratedUnionType()"));
+
+            TestContext.AddNullEquivalent<UnionMember>(_ => true, "<missing>");
+
+            ex = Assert.Throws<AssertionException>(() => Assert.That(new GeneratedUnionType(new UnionMember()), Is.Not.Null));
+#pragma warning restore NUnit2023 // Invalid NullConstraint usage
+            Assert.That(ex.Message, Does.Contain("But was:  GeneratedUnionType(UnionMember { })").And.Not.Contain("<missing>"));
+        }
+
+        [Test]
+        public void PredicatesCombine()
+        {
+            TestContext.AddNullEquivalent<Handle>(h => h.Id == 0);
+            TestContext.AddNullEquivalent<Handle>(h => h.Id < 0);
+
+            Assert.That(Handle.Invalid, Is.Null);
+            Assert.That(new Handle(-1), Is.Null);
+            Assert.That(Valid, Is.Not.Null);
+        }
+
+        [Test]
+        public void Assume_TreatsNullEquivalentAsNull()
+        {
+            TestContext.AddNullEquivalent<Handle>(h => h.Id == 0);
+
+            // A failed assumption makes the test Inconclusive instead of Failed, so check that it doesn't throw.
+            Assert.DoesNotThrow(() => Assume.That(Handle.Invalid, Is.Null));
+        }
+
+        [Test]
+        public void NullableTypes_CanNotBeRegistered()
+        {
+            Assert.Throws<ArgumentException>(() => TestContext.AddNullEquivalent<Slot?>(s => s?.Index < 0));
+        }
+
+        [Test]
+        public void NullPredicate_Throws()
+        {
+            Assert.Throws<ArgumentNullException>(() => TestContext.AddNullEquivalent<Handle>(null!));
+        }
+
+        [Test]
+        public void ValueTypes_CanBeNullEquivalent()
+        {
+            TestContext.AddNullEquivalent<Slot>(s => s.Index < 0);
+
+            // The analyzer doesn't know about null-equivalent value types.
+#pragma warning disable NUnit2023 // Invalid NullConstraint usage
+            Assert.That(new Slot { Index = -1 }, Is.Null);
+            Assert.That(new Slot { Index = 1 }, Is.Not.Null);
+#pragma warning restore NUnit2023 // Invalid NullConstraint usage
+        }
+
+        [Test]
+        public void PredicateIsInheritedByChildContextsAndNotLeakedToParent()
+        {
+            using (new TestExecutionContext.IsolatedContext())
+            {
+                TestContext.AddNullEquivalent<Handle>(h => h.Id == 0);
+
+                using (new TestExecutionContext.IsolatedContext())
+                {
+                    Assert.That(Handle.Invalid, Is.Null, "child context");
+                }
+
+                Assert.That(Handle.Invalid, Is.Null, "context that added the predicate");
+            }
+
+            Assert.That(Handle.Invalid, Is.Not.Null, "parent context");
+        }
+
+        [Test]
+        public async Task PredicateFlowsToTasks()
+        {
+            TestContext.AddNullEquivalent<Handle>(h => h.Id == 0);
+
+            await Task.Run(() => Assert.That(Handle.Invalid, Is.Null));
+        }
+
+        [Test]
+        public void PredicateIsNotCalledForOtherTypesOrNull()
+        {
+            int calls = 0;
+            TestContext.AddNullEquivalent<Handle>(h =>
+            {
+                calls++;
+                return false;
+            });
+
+            Assert.That((object?)null, Is.Null);
+            Assert.That("text", Is.Not.Null);
+            Assert.That((object)0, Is.Not.Null);
+            Assert.That(calls, Is.Zero);
+        }
+
+        // A type that represents "no value" with a sentinel instance, like a released handle.
+        private class Handle
+        {
+            public static readonly Handle Invalid = new(0);
+
+            public Handle(int id) => Id = id;
+
+            public int Id { get; }
+
+            public override string ToString() => $"Handle({Id})";
+        }
+
+        private sealed class DerivedHandle : Handle
+        {
+            public DerivedHandle(int id)
+                : base(id)
+            {
+            }
+        }
+
+        private interface IClosable
+        {
+            bool IsClosed { get; }
+        }
+
+        private sealed class Closable : IClosable
+        {
+            public bool IsClosed { get; set; }
+        }
+
+        // A sentinel that is also a collection and can't be enumerated, like a destroyed native object.
+        private sealed class DetachedRange : IEnumerable
+        {
+            public static readonly DetachedRange Detached = new();
+
+            public IEnumerator GetEnumerator() => throw new InvalidOperationException("The range is detached.");
+        }
+
+        private struct Slot
+        {
+            public int Index;
+        }
+    }
+
+    [TestFixture]
+    public class NullEquivalentOneTimeSetUpTests
+    {
+        [OneTimeSetUp]
+        public void AddPredicate()
+        {
+            TestContext.AddNullEquivalent<Handle>(h => ReferenceEquals(h, Handle.Invalid));
+        }
+
+        [Test]
+        public void PredicateAddedInOneTimeSetUp_AppliesToTests()
+        {
+            Assert.That(Handle.Invalid, Is.Null);
+        }
+
+        private sealed class Handle
+        {
+            public static readonly Handle Invalid = new();
+        }
+    }
+}
