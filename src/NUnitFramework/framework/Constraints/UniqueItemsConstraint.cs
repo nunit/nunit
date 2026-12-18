@@ -105,6 +105,9 @@ namespace NUnit.Framework.Constraints
 
                 if (IsTypeSafeForFastPath(itemsType))
                 {
+                    if (!Reflect.CanMakeGenericCodeFor(itemsType))
+                        return TryStringsOrCharsUniqueUsingModifiers(itemsType, allItems) ?? OriginalAlgorithm(allItems);
+
                     var itemsOfT = ItemsCastMethod.MakeGenericMethod(itemsType).Invoke(null, new[] { actual })!;
 
                     return TryStringsOrCharsUniqueUsingModifiers(itemsType, (IEnumerable)itemsOfT)
@@ -158,8 +161,16 @@ namespace NUnit.Framework.Constraints
             else if (!IsTypeSafeForFastPath(memberType))
                 return OriginalAlgorithm(actual);
 
-            return TryStringsOrCharsUniqueUsingModifiers(memberType, actual)
-                ?? (ICollection)ItemsUniqueMethod.MakeGenericMethod(memberType).Invoke(null, new object[] { actual })!;
+            var nonUniques = TryStringsOrCharsUniqueUsingModifiers(memberType, actual);
+            if (nonUniques is not null)
+                return nonUniques;
+
+            // NativeAOT may not have ItemsUnique<T> for a value type. Hashing boxed items would use object.Equals
+            // instead of IEquatable<T>.Equals, so use NUnit's comparer instead.
+            if (!Reflect.CanMakeGenericCodeFor(memberType))
+                return OriginalAlgorithm(actual);
+
+            return (ICollection)ItemsUniqueMethod.MakeGenericMethod(memberType).Invoke(null, new object[] { actual })!;
         }
 
         // The fast path finds duplicates by hashing with EqualityComparer<T>.Default. A type is safe for it when its
@@ -215,9 +226,9 @@ namespace NUnit.Framework.Constraints
             if (itemType == typeof(string))
                 return (ICollection)StringsUniqueIgnoringCaseOrWhiteSpaceOrLineEndingFormat((IEnumerable<string>)items);
             if (itemType == typeof(char))
-                return (ICollection)CharsUniqueUsingModifiers((IEnumerable<char>)items);
+                return (ICollection)CharsUniqueUsingModifiers(items.Cast<char>());
             if (itemType == typeof(char?))
-                return (ICollection)NullableCharsUniqueUsingModifiers((IEnumerable<char?>)items);
+                return (ICollection)NullableCharsUniqueUsingModifiers(items.Cast<char?>());
 
             return null;
         }

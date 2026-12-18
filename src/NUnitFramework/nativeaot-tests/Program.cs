@@ -11,9 +11,10 @@ namespace NUnit.Framework.NativeAotTests
 {
     internal static class Program
     {
-        private const int ExpectedTestCount = 24;
+        private const int ExpectedTestCount = 31;
 
         [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(AsyncTests))]
+        [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(CollectionTests))]
         [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(EqualityTests))]
         private static int Main(string[] args)
         {
