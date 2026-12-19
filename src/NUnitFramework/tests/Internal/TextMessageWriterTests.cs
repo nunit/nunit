@@ -167,6 +167,15 @@ namespace NUnit.Framework.Tests.Internal
             Assert.That(message, Does.Not.Contain("Off by"));
         }
 
+        // ru-RU has a NaN symbol that differs from the invariant "NaN".
+        [Test, SetCulture("ru-RU")]
+        public void DisplayDifferences_NaNDifference_HasNoOffByLine()
+        {
+            _writer.DisplayDifferences(1.0, double.NaN, new Tolerance(0.0));
+
+            Assert.That(_writer.ToString(), Does.Not.Contain("Off by"));
+        }
+
         [Test]
         public void WriteMessageLine_DisplayDifference_WhenActual_IsNotNull()
         {
