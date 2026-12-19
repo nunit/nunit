@@ -49,6 +49,34 @@ namespace NUnit.Framework.Tests.Constraints
             Assert.That(MsgUtils.FormatValue(42), Is.EqualTo("42"));
         }
 
+        // Cultures like sv-SE use U+2212 (MINUS SIGN) for negative numbers;
+        // assertion messages must keep the invariant ASCII hyphen (issue #5642)
+        [Test, SetCulture("sv-SE")]
+        public static void FormatValue_IntegerIsWrittenWithInvariantCulture()
+        {
+            Assert.That(MsgUtils.FormatValue(-1), Is.EqualTo("-1"));
+        }
+
+        [Test, SetCulture("sv-SE")]
+        public static void FormatValue_DoubleNegativeInfinityIsWrittenWithInvariantCulture()
+        {
+            Assert.That(MsgUtils.FormatValue(double.NegativeInfinity), Is.EqualTo("-Infinity"));
+        }
+
+        [Test, SetCulture("sv-SE")]
+        public static void FormatValue_FloatNegativeInfinityIsWrittenWithInvariantCulture()
+        {
+            Assert.That(MsgUtils.FormatValue(float.NegativeInfinity), Is.EqualTo("-Infinity"));
+        }
+
+#if !NETFRAMEWORK
+        [Test, SetCulture("sv-SE")]
+        public static void FormatValue_HalfIsWrittenWithInvariantCulture()
+        {
+            Assert.That(MsgUtils.FormatValue((Half)(-1.5)), Is.EqualTo("-1.5"));
+        }
+#endif
+
         [Test]
         public static void FormatValue_StringIsWrittenWithQuotes()
         {

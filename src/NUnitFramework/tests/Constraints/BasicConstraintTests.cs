@@ -1,5 +1,6 @@
 // Copyright (c) Charlie Poole, Rob Prouse and Contributors. MIT License - see LICENSE.txt
 
+using System.Globalization;
 using NUnit.Framework.Constraints;
 using NUnit.TestData;
 
@@ -102,10 +103,10 @@ namespace NUnit.Framework.Tests.Constraints
             new TestCaseData(null, "null"),
             new TestCaseData("hello", "\"hello\""),
             new TestCaseData(42, "42"),
-            new TestCaseData(double.PositiveInfinity, double.PositiveInfinity.ToString()),
-            new TestCaseData(double.NegativeInfinity, double.NegativeInfinity.ToString()),
-            new TestCaseData(float.PositiveInfinity, double.PositiveInfinity.ToString()),
-            new TestCaseData(float.NegativeInfinity, double.NegativeInfinity.ToString())
+            new TestCaseData(double.PositiveInfinity, double.PositiveInfinity.ToString(CultureInfo.InvariantCulture)),
+            new TestCaseData(double.NegativeInfinity, double.NegativeInfinity.ToString(CultureInfo.InvariantCulture)),
+            new TestCaseData(float.PositiveInfinity, double.PositiveInfinity.ToString(CultureInfo.InvariantCulture)),
+            new TestCaseData(float.NegativeInfinity, double.NegativeInfinity.ToString(CultureInfo.InvariantCulture))
         };
 #pragma warning restore IDE0052 // Remove unread private members
     }
