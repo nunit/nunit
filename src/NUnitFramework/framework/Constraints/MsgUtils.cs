@@ -70,7 +70,7 @@ namespace NUnit.Framework.Constraints
             // Initialize formatter to default for values of indeterminate type.
             DefaultValueFormatter = FormatValueWithoutThrowing;
 
-            AddFormatter(next => val => val is ValueType ? string.Format(Fmt_ValueType, val) : next(val));
+            AddFormatter(next => val => val is ValueType ? string.Format(CultureInfo.InvariantCulture, Fmt_ValueType, val) : next(val));
 
             AddFormatter(next => val => TryFormatKeyValuePair(val) ?? next(val));
 
@@ -359,7 +359,7 @@ namespace NUnit.Framework.Constraints
         {
             if (double.IsNaN(d) || double.IsInfinity(d))
             {
-                return d.ToString();
+                return d.ToString(CultureInfo.InvariantCulture);
             }
             else
             {
@@ -376,7 +376,7 @@ namespace NUnit.Framework.Constraints
         {
             if (float.IsNaN(f) || float.IsInfinity(f))
             {
-                return f.ToString();
+                return f.ToString(CultureInfo.InvariantCulture);
             }
             else
             {

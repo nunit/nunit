@@ -37,8 +37,8 @@ namespace NUnit.Framework.Tests.Constraints
             new TestCaseData(5, "5"),
             new TestCaseData(null, "null"),
             new TestCaseData("Hello", "\"Hello\""),
-            new TestCaseData(double.NaN, double.NaN.ToString()),
-            new TestCaseData(double.PositiveInfinity, double.PositiveInfinity.ToString())
+            new TestCaseData(double.NaN, double.NaN.ToString(CultureInfo.InvariantCulture)),
+            new TestCaseData(double.PositiveInfinity, double.PositiveInfinity.ToString(CultureInfo.InvariantCulture))
         };
 #pragma warning restore IDE0052 // Remove unread private members
 
