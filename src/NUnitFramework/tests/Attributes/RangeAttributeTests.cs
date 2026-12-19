@@ -31,7 +31,7 @@ namespace NUnit.Framework.Tests.Attributes
         };
 
         // See XML docs for the ParamAttributeTypeConversions class.
-        private static readonly Type[] Int32RangeConvertibleToParameterTypes = { typeof(int), typeof(sbyte), typeof(byte), typeof(short), typeof(decimal), typeof(long), typeof(double) };
+        private static readonly Type[] Int32RangeConvertibleToParameterTypes = { typeof(int), typeof(sbyte), typeof(byte), typeof(short), typeof(decimal), typeof(long), typeof(double), typeof(uint), typeof(ushort), typeof(ulong), typeof(nuint) };
         private static readonly Type[] UInt32RangeConvertibleToParameterTypes = { typeof(uint) };
         private static readonly Type[] Int64RangeConvertibleToParameterTypes = { typeof(long) };
         private static readonly Type[] UInt64RangeConvertibleToParameterTypes = { typeof(ulong) };
@@ -385,6 +385,17 @@ namespace NUnit.Framework.Tests.Attributes
         }
 
         [Test]
+        public static void MaxValueRangeBackward_UInt64()
+        {
+            var generator = ValueGenerator.Create<ulong>();
+            Assert.That(generator.TryCreateStep(-1, out var step), Is.True);
+
+            Assert.That(
+                generator.GenerateRange(ulong.MaxValue, ulong.MaxValue - 2, step!),
+                Is.EqualTo(new[] { ulong.MaxValue, ulong.MaxValue - 1, ulong.MaxValue - 2 }));
+        }
+
+        [Test]
         public static void MaxValueRange_Single()
         {
             Assert.That(
@@ -480,6 +491,30 @@ namespace NUnit.Framework.Tests.Attributes
             Assert.That(
                 GetData(new RangeAttribute(long.MinValue + 2, long.MinValue), typeof(long)),
                 Is.EqualTo(new[] { long.MinValue + 2, long.MinValue + 1, long.MinValue }));
+        }
+
+        [Test]
+        public static void MinValueRange_UInt16()
+        {
+            Assert.That(
+                GetData(new RangeAttribute(2, 0, -1), typeof(ushort)),
+                Is.EqualTo(new ushort[] { 2, 1, 0 }));
+        }
+
+        [Test]
+        public static void MinValueRange_UInt32()
+        {
+            Assert.That(
+                GetData(new RangeAttribute(2, 0, -1), typeof(uint)),
+                Is.EqualTo(new uint[] { 2, 1, 0 }));
+        }
+
+        [Test]
+        public static void MinValueRange_UInt64()
+        {
+            Assert.That(
+                GetData(new RangeAttribute(2, 0, -1), typeof(ulong)),
+                Is.EqualTo(new ulong[] { 2, 1, 0 }));
         }
 
         [Test]

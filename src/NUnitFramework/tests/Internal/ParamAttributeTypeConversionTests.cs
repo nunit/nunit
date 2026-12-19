@@ -26,6 +26,10 @@ namespace NUnit.Framework.Tests.Internal
         [TestCase(typeof(byte))]
         [TestCase(typeof(sbyte))]
         [TestCase(typeof(decimal))]
+        [TestCase(typeof(ushort))]
+        [TestCase(typeof(sbyte))]
+        [TestCase(typeof(uint))]
+        [TestCase(typeof(ulong))]
         public void TestInts(Type targetType)
         {
             var data = new object[] { 1, 2, 3 };
@@ -33,6 +37,17 @@ namespace NUnit.Framework.Tests.Internal
             var result = ParamAttributeTypeConversions.ConvertData(data, targetType);
 
             Assert.That(result, Is.All.InstanceOf(targetType));
+        }
+
+        [TestCase(typeof(ushort))]
+        [TestCase(typeof(uint))]
+        [TestCase(typeof(ulong))]
+        [TestCase(typeof(nuint))]
+        public void TestNegativeIntToUnsignedThrowsOverflowException(Type targetType)
+        {
+            var data = new object[] { -1 };
+
+            Assert.That(() => ParamAttributeTypeConversions.ConvertData(data, targetType), Throws.TypeOf<OverflowException>());
         }
 
         [Test]
