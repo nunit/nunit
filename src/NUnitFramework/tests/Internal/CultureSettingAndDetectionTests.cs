@@ -115,10 +115,10 @@ namespace NUnit.Framework.Tests.Internal
             }
         }
 
-        [Test, SetCulture("ru-RU")]
-        public void LoadWithRussianCulture()
+        [Test, SetCulture("uk-UA")]
+        public void LoadWithUkrainianCulture()
         {
-            Assert.That(CultureInfo.CurrentCulture.Name, Is.EqualTo("ru-RU"), "Culture not set correctly");
+            Assert.That(CultureInfo.CurrentCulture.Name, Is.EqualTo("uk-UA"), "Culture not set correctly");
             TestSuite fixture = TestBuilder.MakeFixture(typeof(FixtureWithCultureAttribute));
             Assert.That(fixture.RunState, Is.EqualTo(RunState.Skipped), "Fixture");
             foreach (Test test in fixture.Tests)
