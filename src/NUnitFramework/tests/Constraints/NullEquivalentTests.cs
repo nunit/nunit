@@ -6,6 +6,7 @@
 using System;
 using System.Collections;
 using System.Threading.Tasks;
+using NUnit.Framework.Constraints;
 using NUnit.Framework.Internal;
 using NUnit.TestData;
 
@@ -61,6 +62,16 @@ namespace NUnit.Framework.Tests.Constraints
             Assert.That(Name.Empty, Is.EqualTo(null));
             Assert.That(Name.Empty, Is.EqualTo(string.Empty));
             Assert.That(Name.Empty, Is.Not.EqualTo("text"));
+        }
+
+        [Test]
+        public void EqualToNull_StringOverloadUsesPredicate()
+        {
+            TestContext.AddNullEquivalent<object>(o => o is string { Length: 0 });
+
+            var constraint = new EqualStringConstraint(null);
+            Assert.That(constraint.ApplyTo(string.Empty).IsSuccess, Is.True);
+            Assert.That(constraint.ApplyTo("text").IsSuccess, Is.False);
         }
 
         [Test]
@@ -218,7 +229,9 @@ namespace NUnit.Framework.Tests.Constraints
             // The analyzer doesn't know about null-equivalent value types.
 #pragma warning disable NUnit2023 // Invalid NullConstraint usage
             Assert.That(new Slot { Index = -1 }, Is.Null);
+            Assert.That(new Slot { Index = -1 }, Is.EqualTo(null));
             Assert.That(new Slot { Index = 1 }, Is.Not.Null);
+            Assert.That(new Slot { Index = 1 }, Is.Not.EqualTo(null));
 #pragma warning restore NUnit2023 // Invalid NullConstraint usage
         }
 

@@ -115,7 +115,7 @@ namespace NUnit.Framework.Constraints
             }
             else if (_expected is null)
             {
-                hasSucceeded = false;
+                hasSucceeded = NullConstraint.IsNull(actual);
             }
             else
             {
