@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections;
+using System.Globalization;
 using NUnit.Framework.Constraints;
 
 namespace NUnit.Framework.Internal
@@ -328,7 +329,7 @@ namespace NUnit.Framework.Internal
                 ? MsgUtils.FormatValue(DateTimes.Difference(expected, actual)) // TimeSpan tolerance applied in linear mode only
                 : MsgUtils.FormatValue(Numerics.Difference(expected, actual, tolerance.Mode));
 
-            if (differenceString != double.NaN.ToString())
+            if (differenceString != double.NaN.ToString(CultureInfo.InvariantCulture))
             {
                 Write(Pfx_Difference);
                 Write(differenceString);

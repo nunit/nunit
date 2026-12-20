@@ -49,6 +49,24 @@ namespace NUnit.Framework.Tests.Constraints
             Assert.That(MsgUtils.FormatValue(42), Is.EqualTo("42"));
         }
 
+        // nb-NO writes a minus as U+2212 and uses a decimal comma.
+        private static readonly object[] InvariantCultureValues =
+        {
+            new object[] { -1, "-1" },
+            new object[] { double.NegativeInfinity, "-Infinity" },
+            new object[] { float.NegativeInfinity, "-Infinity" },
+            new object[] { double.NaN, "NaN" },
+#if !NETFRAMEWORK
+            new object[] { (Half)(-1.5), "-1.5" },
+#endif
+        };
+
+        [TestCaseSource(nameof(InvariantCultureValues)), SetCulture("nb-NO")]
+        public static void FormatValue_UsesInvariantCulture(object value, string expected)
+        {
+            Assert.That(MsgUtils.FormatValue(value), Is.EqualTo(expected));
+        }
+
         [Test]
         public static void FormatValue_StringIsWrittenWithQuotes()
         {

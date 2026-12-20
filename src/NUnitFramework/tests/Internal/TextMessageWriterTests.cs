@@ -1,6 +1,7 @@
 // Copyright (c) Charlie Poole, Rob Prouse and Contributors. MIT License - see LICENSE.txt
 
 using System;
+using System.Globalization;
 using NUnit.Framework.Constraints;
 using NUnit.Framework.Internal;
 
@@ -165,6 +166,28 @@ namespace NUnit.Framework.Tests.Internal
             message = _writer.ToString();
 
             Assert.That(message, Does.Not.Contain("Off by"));
+        }
+
+        [Test]
+        public void DisplayDifferences_NaNDifference_HasNoOffByLine()
+        {
+            CultureInfo culture = CultureInfo.CurrentCulture;
+
+            try
+            {
+                CultureInfo customCulture = new CultureInfo("en-US");
+                customCulture.NumberFormat.NaNSymbol = "NAN_SYMBOL";
+
+                CultureInfo.CurrentCulture = customCulture;
+
+                _writer.DisplayDifferences(1.0, double.NaN, new Tolerance(0.0));
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = culture;
+            }
+
+            Assert.That(_writer.ToString(), Does.Not.Contain("Off by"));
         }
 
         [Test]

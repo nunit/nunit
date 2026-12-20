@@ -87,7 +87,7 @@ namespace NUnit.Framework.Legacy.Tests
         {
             var expectedMessage =
                 "  Expected: 1.234d +/- 0.0d" + Environment.NewLine +
-                "  But was:  " + double.NaN + Environment.NewLine;
+                "  But was:  NaN" + Environment.NewLine;
 
             var ex = Assert.Throws<AssertionException>(() => ClassicAssert.AreEqual(1.234, double.NaN, 0.0));
             Assert.That(ex?.Message, Does.Contain(expectedMessage));
@@ -97,7 +97,7 @@ namespace NUnit.Framework.Legacy.Tests
         public void NanEqualsFails()
         {
             var expectedMessage =
-                "  Expected: " + double.NaN + Environment.NewLine +
+                "  Expected: NaN" + Environment.NewLine +
                 "  But was:  1.234d" + Environment.NewLine;
 
             var ex = Assert.Throws<AssertionException>(() => ClassicAssert.AreEqual(double.NaN, 1.234, 0.0));
@@ -126,7 +126,7 @@ namespace NUnit.Framework.Legacy.Tests
         public void PosInfinityNotEquals()
         {
             var expectedMessage =
-                "  Expected: " + double.PositiveInfinity + Environment.NewLine +
+                "  Expected: Infinity" + Environment.NewLine +
                 "  But was:  1.23d" + Environment.NewLine;
 
             var ex = Assert.Throws<AssertionException>(() => ClassicAssert.AreEqual(double.PositiveInfinity, 1.23, 0.0));
@@ -137,8 +137,8 @@ namespace NUnit.Framework.Legacy.Tests
         public void PosInfinityNotEqualsNegInfinity()
         {
             var expectedMessage =
-                "  Expected: " + double.PositiveInfinity + Environment.NewLine +
-                "  But was:  " + double.NegativeInfinity + Environment.NewLine;
+                "  Expected: Infinity" + Environment.NewLine +
+                "  But was:  -Infinity" + Environment.NewLine;
 
             var ex = Assert.Throws<AssertionException>(() => ClassicAssert.AreEqual(double.PositiveInfinity, double.NegativeInfinity, 0.0));
             Assert.That(ex?.Message, Does.Contain(expectedMessage));
@@ -148,8 +148,8 @@ namespace NUnit.Framework.Legacy.Tests
         public void SinglePosInfinityNotEqualsNegInfinity()
         {
             var expectedMessage =
-                "  Expected: " + double.PositiveInfinity + Environment.NewLine +
-                "  But was:  " + double.NegativeInfinity + Environment.NewLine;
+                "  Expected: Infinity" + Environment.NewLine +
+                "  But was:  -Infinity" + Environment.NewLine;
 
             var ex = Assert.Throws<AssertionException>(() => ClassicAssert.AreEqual(float.PositiveInfinity, float.NegativeInfinity, (float)0.0));
             Assert.That(ex?.Message, Does.Contain(expectedMessage));
