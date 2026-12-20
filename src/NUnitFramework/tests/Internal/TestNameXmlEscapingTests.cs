@@ -2,6 +2,7 @@
 
 using System;
 using System.Linq;
+using System.Xml;
 using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal;
 using NUnit.Framework.Internal.Builders;
@@ -101,6 +102,31 @@ namespace NUnit.Framework.Tests.Internal
             AssertEscapedAndMatchesXml(testCase, nameof(InvalidXmlCharacterNameFixture.ParameterizedMethod) + "(\"a\\uffffb\")");
         }
 
+        // The arguments are code points, so the names of these test cases contain no invalid characters themselves.
+        [TestCase(0xFFFF, ExpectedResult = nameof(MethodWithStringArg) + @"(""a\uffffb"")")]
+        [TestCase(0x7F, ExpectedResult = nameof(MethodWithStringArg) + @"(""a\u007fb"")")]
+        [TestCase(0x01, ExpectedResult = nameof(MethodWithStringArg) + @"(""a\u0001b"")")]
+        [TestCase(0xD800, ExpectedResult = nameof(MethodWithStringArg) + @"(""a\ud800b"")")]
+        public string InvalidCharacterInStringArgument_IsEscaped_Issue4826(int codePoint)
+        {
+            TestMethod test = BuildTestCase(new TestCaseData($"a{(char)codePoint}b"));
+
+            AssertEscapedAndMatchesXml(test, test.Name);
+            return test.Name;
+        }
+
+        [TestCase(0xFFFF, ExpectedResult = nameof(MethodWithCharArg) + @"('\uffff')")]
+        [TestCase(0x7F, ExpectedResult = nameof(MethodWithCharArg) + @"('\u007f')")]
+        [TestCase(0x01, ExpectedResult = nameof(MethodWithCharArg) + @"('\u0001')")]
+        [TestCase(0xD800, ExpectedResult = nameof(MethodWithCharArg) + @"('\ud800')")]
+        public string InvalidCharArgument_IsEscaped_Issue4826(int codePoint)
+        {
+            TestMethod test = BuildTestCase(new TestCaseData((char)codePoint), nameof(MethodWithCharArg));
+
+            AssertEscapedAndMatchesXml(test, test.Name);
+            return test.Name;
+        }
+
         // Lone surrogates cannot be stored in attribute metadata, so the values come from a source.
         private static readonly string[] EscapingSamples =
         [
@@ -121,9 +147,9 @@ namespace NUnit.Framework.Tests.Internal
             Assert.That(twice, Is.EqualTo(once));
         }
 
-        private static TestMethod BuildTestCase(TestCaseData data)
+        private static TestMethod BuildTestCase(TestCaseData data, string methodName = nameof(MethodWithStringArg))
         {
-            var method = new MethodWrapper(typeof(TestNameXmlEscapingTests), nameof(MethodWithStringArg));
+            var method = new MethodWrapper(typeof(TestNameXmlEscapingTests), methodName);
             return new NUnitTestCaseBuilder().BuildTestMethod(method, null, new TestCaseParameters(data));
         }
 
@@ -139,14 +165,40 @@ namespace NUnit.Framework.Tests.Internal
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(test.Name, Is.EqualTo(expectedName));
-                Assert.That(test.FullName, !Contains.Substring("\uFFFF").Using(StringComparison.Ordinal));
+                Assert.That(IndexOfInvalidXmlCharacter(test.Name), Is.EqualTo(-1), "Name contains an invalid XML character");
+                Assert.That(IndexOfInvalidXmlCharacter(test.FullName), Is.EqualTo(-1), "FullName contains an invalid XML character");
                 Assert.That(test.FullName, Does.EndWith("." + expectedName).Using(StringComparison.Ordinal));
                 Assert.That(xml.Attributes["name"], Is.EqualTo(test.Name));
                 Assert.That(xml.Attributes["fullname"], Is.EqualTo(test.FullName));
             }
         }
 
+        // Characters outside the XML 1.0 Char production (https://www.w3.org/TR/xml/#charsets), plus
+        // U+007F-U+0084 and U+0086-U+009F, which the XML report escapes as well. Returns -1 if there are none.
+        private static int IndexOfInvalidXmlCharacter(string value)
+        {
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+
+                if (i + 1 < value.Length && XmlConvert.IsXmlSurrogatePair(value[i + 1], c))
+                {
+                    i++;
+                    continue;
+                }
+
+                if (!XmlConvert.IsXmlChar(c) || (c >= 0x7F && c <= 0x84) || (c >= 0x86 && c <= 0x9F))
+                    return i;
+            }
+
+            return -1;
+        }
+
         private static void MethodWithStringArg(string s)
+        {
+        }
+
+        private static void MethodWithCharArg(char c)
         {
         }
 
