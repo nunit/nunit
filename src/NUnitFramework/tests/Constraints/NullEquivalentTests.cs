@@ -126,6 +126,16 @@ namespace NUnit.Framework.Tests.Constraints
         }
 
         [Test]
+        public void FailureMessage_UsesFormattedValueInOtherConstraints()
+        {
+            // The formatted value applies to every failure message, so two different null-equivalents print the same text.
+            TestContext.AddNullEquivalent<Handle>(h => h.Id <= 0, "<released handle>");
+
+            var ex = Assert.Throws<AssertionException>(() => Assert.That(new Handle(-1), Is.EqualTo(Handle.Invalid)));
+            Assert.That(ex.Message, Does.Contain("Expected: <released handle>").And.Contain("But was:  <released handle>"));
+        }
+
+        [Test]
         public void PredicatesCombine()
         {
             TestContext.AddNullEquivalent<Handle>(h => h.Id == 0);
