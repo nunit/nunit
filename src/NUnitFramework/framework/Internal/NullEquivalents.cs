@@ -13,19 +13,21 @@ namespace NUnit.Framework.Internal
         // Set when any test adds a predicate, and never reset. Until then, IsNullOrNullEquivalent skips reading the current context.
         private static volatile bool _anyAdded;
 
-        private readonly ImmutableStack<Func<object, bool>> _predicates;
+        private readonly ImmutableStack<Func<object?, bool>> _predicates;
 
-        private NullEquivalents(ImmutableStack<Func<object, bool>> predicates)
+        private NullEquivalents(ImmutableStack<Func<object?, bool>> predicates)
         {
             _predicates = predicates;
         }
 
         /// <summary>
-        /// Returns a new instance with the predicates of <paramref name="existing"/> and <paramref name="isNullEquivalent"/>.
+        /// Returns a predicate that is true for a <typeparamref name="TSupported"/> for which
+        /// <paramref name="isNullEquivalent"/> returns true, and false for any other value, including null.
+        /// <see cref="Add"/> and the failure message formatter both use it, so they always agree.
         /// </summary>
         /// <exception cref="ArgumentNullException"><paramref name="isNullEquivalent"/> is null.</exception>
         /// <exception cref="ArgumentException"><typeparamref name="TSupported"/> is a <see cref="Nullable{T}"/>.</exception>
-        public static NullEquivalents Add<TSupported>(NullEquivalents? existing, Func<TSupported, bool> isNullEquivalent)
+        public static Func<object?, bool> CreatePredicate<TSupported>(Func<TSupported, bool> isNullEquivalent)
         {
             ArgumentNullException.ThrowIfNull(isNullEquivalent);
 
@@ -35,10 +37,19 @@ namespace NUnit.Framework.Internal
                     $"A non-null {typeof(TSupported).GetDisplayName()} is boxed as {underlyingType.GetDisplayName()}, so the predicate would never be called. Add it for {underlyingType.GetDisplayName()} instead.");
             }
 
-            ImmutableStack<Func<object, bool>> predicates = existing?._predicates ?? ImmutableStack<Func<object, bool>>.Empty;
+            return value => value is TSupported supported && isNullEquivalent(supported);
+        }
+
+        /// <summary>
+        /// Returns a new instance with the predicates of <paramref name="existing"/> and <paramref name="predicate"/>,
+        /// which comes from <see cref="CreatePredicate"/>.
+        /// </summary>
+        public static NullEquivalents Add(NullEquivalents? existing, Func<object?, bool> predicate)
+        {
+            ImmutableStack<Func<object?, bool>> predicates = existing?._predicates ?? ImmutableStack<Func<object?, bool>>.Empty;
 
             _anyAdded = true;
-            return new NullEquivalents(predicates.Push(value => value is TSupported supported && isNullEquivalent(supported)));
+            return new NullEquivalents(predicates.Push(predicate));
         }
 
         /// <summary>
@@ -57,7 +68,7 @@ namespace NUnit.Framework.Internal
 
         private bool IsNullEquivalent(object value)
         {
-            foreach (Func<object, bool> predicate in _predicates)
+            foreach (Func<object?, bool> predicate in _predicates)
             {
                 if (predicate(value))
                     return true;

@@ -386,13 +386,12 @@ namespace NUnit.Framework
         /// <exception cref="ArgumentException"><typeparamref name="TSupported"/> is a <see cref="Nullable{T}"/>.</exception>
         public static void AddNullEquivalent<TSupported>(Func<TSupported, bool> isNullEquivalent, string? formattedValue = null)
         {
+            Func<object?, bool> predicate = NullEquivalents.CreatePredicate(isNullEquivalent);
             string formatted = formattedValue ?? $"null {typeof(TSupported).GetDisplayName()}";
 
             TestExecutionContext context = TestExecutionContext.CurrentContext;
-            context.CurrentNullEquivalents = NullEquivalents.Add(context.CurrentNullEquivalents, isNullEquivalent);
-            context.AddFormatter(next => value => value is TSupported supported && isNullEquivalent(supported)
-                ? formatted
-                : next(value));
+            context.CurrentNullEquivalents = NullEquivalents.Add(context.CurrentNullEquivalents, predicate);
+            context.AddFormatter(next => value => predicate(value) ? formatted : next(value));
         }
 
         /// <summary>
