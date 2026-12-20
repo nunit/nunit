@@ -217,78 +217,24 @@ namespace NUnit.Framework.Tests.Internal
 
         #region Issue 4826 - Invalid characters in test names
 
-        /// <summary>
-        /// Issue #4826: The Unicode non-character '\uffff' should be escaped in test names
-        /// to prevent downstream failures in test runners.
-        /// </summary>
-        [Test]
-        public void InvalidUnicodeCharacter_ShouldBeEscaped()
+        // Issue 4826: characters that are invalid in XML must be escaped in the display name, as the XML result escapes them.
+        // The arguments are code points, so the names of these test cases contain no invalid characters themselves.
+        [TestCase(0xFFFF, ExpectedResult = @"""a\uffffb""")]
+        [TestCase(0x7F, ExpectedResult = @"""a\u007fb""")]
+        [TestCase(0x01, ExpectedResult = @"""a\u0001b""")]
+        [TestCase(0xD800, ExpectedResult = @"""a\ud800b""")]
+        public string InvalidCharacterInStringArgument_IsEscaped(int codePoint)
         {
-            string invalidString = "test\uFFFFvalue";
-            string result = new TestNameGenerator("{0}").GetDisplayName(_simpleTest, new object[] { invalidString });
-
-            // The '\uffff' character should be escaped, not passed through raw
-            Assert.That(result, Does.Not.Contain("\uFFFF"),
-                "Unicode non-character \\uFFFF should be escaped in test names");
+            return new TestNameGenerator("{0}").GetDisplayName(_simpleTest, new object[] { $"a{(char)codePoint}b" });
         }
 
-        /// <summary>
-        /// Issue #4826: Character parameters with invalid Unicode should be escaped.
-        /// </summary>
-        [Test]
-        public void InvalidUnicodeChar_ShouldBeEscaped()
+        [TestCase(0xFFFF, ExpectedResult = @"'\uffff'")]
+        [TestCase(0x7F, ExpectedResult = @"'\u007f'")]
+        [TestCase(0x01, ExpectedResult = @"'\u0001'")]
+        [TestCase(0xD800, ExpectedResult = @"'\ud800'")]
+        public string InvalidCharArgument_IsEscaped(int codePoint)
         {
-            char invalidChar = '\uFFFF';
-            string result = new TestNameGenerator("{0}").GetDisplayName(_simpleTest, new object[] { invalidChar });
-
-            // The '\uffff' character should be escaped, not passed through raw
-            Assert.That(result, Does.Not.Contain("\uFFFF"),
-                "Unicode non-character \\uFFFF should be escaped in test names");
-        }
-
-        /// <summary>
-        /// Issue #4826: DEL (0x7F) control character should be escaped.
-        /// </summary>
-        [Test]
-        public void ControlCharacterDEL_ShouldBeEscaped()
-        {
-            // Test DEL character (0x7F) which is not handled by current EscapeControlChar
-            char delChar = '\x7F';
-            string testString = $"test{delChar}value";
-            string result = new TestNameGenerator("{0}").GetDisplayName(_simpleTest, new object[] { testString });
-
-            // DEL character should be escaped, not passed through raw
-            Assert.That(result, Does.Not.Contain(delChar.ToString()),
-                "Control character DEL (\\x7F) should be escaped in test names");
-        }
-
-        /// <summary>
-        /// Issue #4826: SOH (Start of Heading) control character should be escaped.
-        /// </summary>
-        [Test]
-        public void ControlCharacterSOH_ShouldBeEscaped()
-        {
-            char controlChar = '\x01';
-            string testString = $"test{controlChar}value";
-            string result = new TestNameGenerator("{0}").GetDisplayName(_simpleTest, new object[] { testString });
-
-            Assert.That(result, Does.Not.Contain(controlChar.ToString()),
-                "Control character SOH (\\x01) should be escaped in test names");
-        }
-
-        /// <summary>
-        /// Issue #4826: Unicode surrogate characters should be handled properly.
-        /// </summary>
-        [Test]
-        public void UnicodeSurrogateCharacter_ShouldBeEscaped()
-        {
-            // High surrogate without a low surrogate - invalid
-            string invalidSurrogate = "test\uD800value";
-            string result = new TestNameGenerator("{0}").GetDisplayName(_simpleTest, new object[] { invalidSurrogate });
-
-            // Invalid surrogates should be escaped
-            Assert.That(result, Does.Not.Contain("\uD800"),
-                "Invalid surrogate character should be escaped in test names");
+            return new TestNameGenerator("{0}").GetDisplayName(_simpleTest, new object[] { (char)codePoint });
         }
 
         #endregion
