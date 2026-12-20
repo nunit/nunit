@@ -32,11 +32,11 @@ namespace NUnit.Framework.Tests.Attributes
             Assert.That(CultureInfo.CurrentUICulture.Name, Is.EqualTo("fr-CA"), "UICulture not set correctly");
         }
 
-        [Test, SetUICulture("ru-RU")]
-        public void SetUICultureOnlyToRussian()
+        [Test, SetUICulture("uk-UA")]
+        public void SetUICultureOnlyToUkrainian()
         {
             Assert.That(_originalCulture, Is.EqualTo(CultureInfo.CurrentCulture), "Culture should not change");
-            Assert.That(CultureInfo.CurrentUICulture.Name, Is.EqualTo("ru-RU"), "UICulture not set correctly");
+            Assert.That(CultureInfo.CurrentUICulture.Name, Is.EqualTo("uk-UA"), "UICulture not set correctly");
         }
 
         [Test, SetCulture("fr-FR")]
@@ -60,11 +60,11 @@ namespace NUnit.Framework.Tests.Attributes
             Assert.That(CultureInfo.CurrentUICulture.Name, Is.EqualTo("fr-CA"), "UICulture not set correctly");
         }
 
-        [Test, SetCulture("ru-RU"), SetUICulture("ru-RU")]
-        public void SetBothCulturesToRussian()
+        [Test, SetCulture("uk-UA"), SetUICulture("uk-UA")]
+        public void SetBothCulturesToUkrainian()
         {
-            Assert.That(CultureInfo.CurrentCulture.Name, Is.EqualTo("ru-RU"), "Culture not set correctly");
-            Assert.That(CultureInfo.CurrentUICulture.Name, Is.EqualTo("ru-RU"), "UICulture not set correctly");
+            Assert.That(CultureInfo.CurrentCulture.Name, Is.EqualTo("uk-UA"), "Culture not set correctly");
+            Assert.That(CultureInfo.CurrentUICulture.Name, Is.EqualTo("uk-UA"), "UICulture not set correctly");
         }
 
         [Test, SetCulture("fr-FR"), SetUICulture("fr-CA")]
@@ -74,27 +74,27 @@ namespace NUnit.Framework.Tests.Attributes
             Assert.That(CultureInfo.CurrentUICulture.Name, Is.EqualTo("fr-CA"), "UICulture not set correctly");
         }
 
-        [Test, SetCulture("ru-RU"), SetUICulture("en-US")]
-        public void SetMixedCulturesToRussianAndUIEnglishUS()
+        [Test, SetCulture("uk-UA"), SetUICulture("en-US")]
+        public void SetMixedCulturesToUkrainianAndUIEnglishUS()
         {
-            Assert.That(CultureInfo.CurrentCulture.Name, Is.EqualTo("ru-RU"), "Culture not set correctly");
+            Assert.That(CultureInfo.CurrentCulture.Name, Is.EqualTo("uk-UA"), "Culture not set correctly");
             Assert.That(CultureInfo.CurrentUICulture.Name, Is.EqualTo("en-US"), "UICulture not set correctly");
         }
 
-        [TestFixture, SetCulture("ru-RU"), SetUICulture("ru-RU")]
+        [TestFixture, SetCulture("uk-UA"), SetUICulture("uk-UA")]
         public class NestedBehavior
         {
             [Test]
-            public void InheritedRussian()
+            public void InheritedUkrainian()
             {
-                Assert.That(CultureInfo.CurrentCulture.Name, Is.EqualTo("ru-RU"), "Culture not set correctly");
-                Assert.That(CultureInfo.CurrentUICulture.Name, Is.EqualTo("ru-RU"), "UICulture not set correctly");
+                Assert.That(CultureInfo.CurrentCulture.Name, Is.EqualTo("uk-UA"), "Culture not set correctly");
+                Assert.That(CultureInfo.CurrentUICulture.Name, Is.EqualTo("uk-UA"), "UICulture not set correctly");
             }
 
             [Test, SetUICulture("fr-FR")]
-            public void InheritedRussianWithUIFrench()
+            public void InheritedUkrainianWithUIFrench()
             {
-                Assert.That(CultureInfo.CurrentCulture.Name, Is.EqualTo("ru-RU"), "Culture not set correctly");
+                Assert.That(CultureInfo.CurrentCulture.Name, Is.EqualTo("uk-UA"), "Culture not set correctly");
                 Assert.That(CultureInfo.CurrentUICulture.Name, Is.EqualTo("fr-FR"), "UICulture not set correctly");
             }
         }
