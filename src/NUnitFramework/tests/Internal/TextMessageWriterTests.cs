@@ -191,6 +191,41 @@ namespace NUnit.Framework.Tests.Internal
         }
 
         [Test]
+        public void DisplayDifferences_CustomNaNFormatter_HasNoOffByLine()
+        {
+            TestContext.AddFormatter<double>(val =>
+            {
+                double d = (double)val;
+                return double.IsNaN(d) ? "not-a-number" : d.ToString(CultureInfo.InvariantCulture);
+            });
+
+            _writer.DisplayDifferences(1.0, double.NaN, new Tolerance(0.0));
+
+            Assert.That(_writer.ToString(), Does.Not.Contain("Off by"));
+        }
+
+#if !NETFRAMEWORK
+        [Test]
+        public void DisplayDifferences_HalfNaNDifference_HasNoOffByLine()
+        {
+            _writer.DisplayDifferences((Half)1, Half.NaN, new Tolerance((Half)0));
+
+            Assert.That(_writer.ToString(), Does.Not.Contain("Off by"));
+        }
+#endif
+
+        [Test]
+        public void DisplayDifferences_NumericDifference_WritesOffByLine()
+        {
+            _writer.DisplayDifferences(1.0, 2.0, new Tolerance(0.0));
+
+            Assert.That(_writer.ToString(), Is.EqualTo(
+                TextMessageWriter.Pfx_Expected + "1.0d +/- 0.0d" + NL +
+                TextMessageWriter.Pfx_Actual + "2.0d" + NL +
+                TextMessageWriter.Pfx_Difference + "1.0d" + NL));
+        }
+
+        [Test]
         public void WriteMessageLine_DisplayDifference_WhenActual_IsNotNull()
         {
             string message;
