@@ -111,6 +111,9 @@ namespace NUnit.Framework.Tests.Attributes
 
         [TestCase(nameof(TestCaseAttributeFixture.MethodCausesConversionOverflow), RunState.NotRunnable)]
         [TestCase(nameof(TestCaseAttributeFixture.MethodCausesUIntConversionOverflow), RunState.NotRunnable)]
+        [TestCase(nameof(TestCaseAttributeFixture.MethodCausesUShortConversionOverflow), RunState.NotRunnable)]
+        [TestCase(nameof(TestCaseAttributeFixture.MethodCausesULongConversionOverflow), RunState.NotRunnable)]
+        [TestCase(nameof(TestCaseAttributeFixture.MethodCausesNUIntConversionOverflow), RunState.NotRunnable)]
         [TestCase(nameof(TestCaseAttributeFixture.VoidTestCaseWithExpectedResult), RunState.NotRunnable)]
         [TestCase(nameof(TestCaseAttributeFixture.TestCaseWithNullableReturnValueAndNullExpectedResult), RunState.Runnable)]
         public void TestCaseRunnableState(string methodName, RunState expectedState)
@@ -761,14 +764,6 @@ namespace NUnit.Framework.Tests.Attributes
 
 #pragma warning disable NUnit1001 // The value of the argument cannot be assigned to the parameter
 #pragma warning disable NUnit1005 // The type of the value specified via ExpectedResult cannot match the method's return type
-        [TestCase(1)]
-        [TestCase(0x00FFFFFF)]
-        public void CanConvertIntToNullableUInt(uint? x)
-        {
-            Assert.That(x.HasValue);
-            Assert.That(x.Value, Is.EqualTo(1).Or.EqualTo(0x00FFFFFF));
-        }
-
         [TestCase(5, 2, ExpectedResult = 7)]
         [TestCase(0x00FFFFFF, 0, ExpectedResult = 0x00FFFFFF)]
         [TestCase(0x00FFFFFF, 0x00000001, ExpectedResult = 0x01000000)]

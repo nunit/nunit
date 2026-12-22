@@ -27,7 +27,7 @@ namespace NUnit.Framework.Tests.Internal
         [TestCase(typeof(sbyte))]
         [TestCase(typeof(decimal))]
         [TestCase(typeof(ushort))]
-        [TestCase(typeof(sbyte))]
+        [TestCase(typeof(nuint))]
         [TestCase(typeof(uint))]
         [TestCase(typeof(ulong))]
         public void TestInts(Type targetType)
