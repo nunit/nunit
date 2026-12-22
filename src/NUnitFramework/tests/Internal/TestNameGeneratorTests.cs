@@ -40,6 +40,12 @@ namespace NUnit.Framework.Tests.Internal
         }
 
         [TestCase("{m}{a}", new object[] { 1, 2 }, ExpectedResult = "TestMethod(1,2)")]
+        public string StaticGetDisplayName(string pattern, object[] args)
+        {
+            return TestNameGenerator.GetDisplayName(pattern, _simpleTest, args);
+        }
+
+        [TestCase("{m}{a}", new object[] { 1, 2 }, ExpectedResult = "TestMethod(1,2)")]
         [TestCase("{m}{a:50}", new object[] { 1, 2 }, ExpectedResult = "TestMethod(1,2)")]
         [TestCase("{m}{a}", new object[] { "Now is the time for all good men to come to the aid of their country." },
             ExpectedResult = "TestMethod(\"Now is the time for all good men to come to the aid of their country.\")")]

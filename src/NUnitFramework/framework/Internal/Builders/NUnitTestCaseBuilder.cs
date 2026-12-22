@@ -66,7 +66,7 @@ namespace NUnit.Framework.Internal.Builders
                     {
                         // The test is simply for efficiency
                         testMethod.Name = parms.TestName.IndexOf('{') >= 0
-                            ? new TestNameGenerator(parms.TestName).GetDisplayName(testMethod, parms.OriginalArguments)
+                            ? TestNameGenerator.GetDisplayName(parms.TestName, testMethod, parms.OriginalArguments)
                             : parms.TestName;
                     }
                     else if (parms.ArgDisplayNames is not null)

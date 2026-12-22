@@ -66,9 +66,19 @@ namespace NUnit.Framework.Internal
             if (_fragments is null)
                 _fragments = BuildFragmentList(_pattern);
 
+            return GetDisplayName(_fragments, testMethod, args);
+        }
+
+        internal static string GetDisplayName(string pattern, TestMethod testMethod, object?[]? args)
+        {
+            return GetDisplayName(BuildFragmentList(pattern), testMethod, args);
+        }
+
+        private static string GetDisplayName(List<NameFragment> fragments, TestMethod testMethod, object?[]? args)
+        {
             var result = new StringBuilder();
 
-            foreach (var fragment in _fragments)
+            foreach (var fragment in fragments)
                 fragment.AppendTextTo(result, testMethod, args);
 
             return result.ToString();
