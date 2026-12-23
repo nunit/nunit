@@ -35,6 +35,7 @@ Don't invent workarounds — the build genuinely requires the SDK.
 - **Solution**: `nunit.slnx` in repo root.
 - **Target frameworks** in build output: `net8.0`, `net10.0`, `net462`. A full build produces binaries for each.
 - **Test projects** (the ones to actually run): `nunit.framework.tests-*`, `nunit.framework.legacy.tests-*`, `nunitlite.tests-*`. Other test projects contain **intentionally-failing** fixtures used by integration tests — **IMPORTANT DONT "fix" their failures.**
+- **Agent output**: NUnit3TestAdapter 6.4.0 and later detects that an AI agent runs the tests and turns on `AgentMode`. This hides the adapter's progress lines and the console output of passing tests, and filters stack traces. When you check what output or stack traces a user sees, run with `dotnet test -- NUnit.AgentMode=Off`.
 - **Full packaging build** (only needed for releases, not per-change): `./build.ps1 --target=Test --configuration=Release` on Windows, `./build.sh --target=Test --configuration=Release` on Linux/Mac. See `BUILDING.md` for all Cake targets.
 
 ## Project conventions
