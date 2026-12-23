@@ -32,20 +32,43 @@ namespace NUnit.Framework.Internal.Builders
             if (typeInfo.IsAbstract && !typeInfo.IsSealed)
                 return false;
 
-            if (typeInfo.IsDefined<IFixtureBuilder>(true))
-                return true;
+            bool isFixtureBuilder = typeInfo.IsDefined<IFixtureBuilder>(true);
 
-            // Generics must have an attribute in order to provide
-            // them with arguments to determine the specific type.
-            // TODO: What about automatic fixtures? Should there
-            // be some kind of error shown?
             if (typeInfo.IsGenericTypeDefinition)
             {
-                if (typeInfo.Type.DeclaringType?.HasAttribute<IFixtureBuilder>(true) is false)
-                    return false;
+                if (typeInfo.Type.DeclaringType is Type declaringType)
+                {
+                    if (declaringType.IsGenericTypeDefinition)
+                    {
+                        // If the outer class is not a non-generic static class,
+                        // we require that it be a fixture builder or have an implied fixture attribute.
+                        if (!declaringType.HasAttribute<IFixtureBuilder>(true))
+                            return false;
+                    }
+
+                    // If the inner class adds more generic parameters,
+                    // we require that it be a fixture builder or have an implied fixture attribute.
+                    if (!isFixtureBuilder && IsGenericTypeDefinitionItSelf(typeInfo.Type, declaringType))
+                        return false;
+                }
+                else
+                {
+                    // A generic type definition with no declaring type
+                    // must be a fixture builder or have an implied fixture attribute.
+                    if (!isFixtureBuilder)
+                        return false;
+                }
             }
 
-            return typeInfo.HasMethodWithAttribute(typeof(IImplyFixture));
+            return isFixtureBuilder || typeInfo.HasMethodWithAttribute(typeof(IImplyFixture));
+
+            static bool IsGenericTypeDefinitionItSelf(Type type, Type declaringType)
+            {
+                // A type is a generic type definition itself if its declaring type is not generic or
+                // it has more generic parameters than its declaring type.
+                return !declaringType.IsGenericTypeDefinition ||
+                    type.GetGenericArguments().Length > declaringType.GetGenericArguments().Length;
+            }
         }
 
         /// <summary>
