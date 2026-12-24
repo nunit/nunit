@@ -32,44 +32,37 @@ namespace NUnit.Framework.Internal.Builders
             if (typeInfo.IsAbstract && !typeInfo.IsSealed)
                 return false;
 
-            bool isFixtureBuilder = typeInfo.IsDefined<IFixtureBuilder>(true);
-
-            if (typeInfo.IsGenericTypeDefinition)
+            if (typeInfo.Type.DeclaringType is Type declaringType &&
+                declaringType.IsGenericTypeDefinition &&
+                !declaringType.HasAttribute<IFixtureBuilder>(true))
             {
-                if (typeInfo.Type.DeclaringType is Type declaringType)
-                {
-                    if (declaringType.IsGenericTypeDefinition)
-                    {
-                        // If the outer class is a generic class,
-                        // we require that it be a fixture builder or have an implied fixture attribute
-                        // to ensure required type arguments are provided.
-                        if (!declaringType.HasAttribute<IFixtureBuilder>(true))
-                            return false;
-                    }
-
-                    // If the inner class adds more generic parameters,
-                    // we require that it be a fixture builder or have an implied fixture attribute
-                    // to ensure required type arguments are provided.
-                    if (!isFixtureBuilder && IsGenericTypeDefinitionItSelf(typeInfo.Type, declaringType))
-                        return false;
-                }
-                else
-                {
-                    // A generic type definition with no declaring type
-                    // must be a fixture builder or have an implied fixture attribute.
-                    if (!isFixtureBuilder)
-                        return false;
-                }
+                // If this is a nested class and the outer class is a generic class,
+                // we require that it be a fixture builder
+                // to ensure required type arguments are provided.
+                return false;
             }
 
-            return isFixtureBuilder || typeInfo.HasMethodWithAttribute(typeof(IImplyFixture));
+            // If this class has fixture builder attributes, it is a fixture.
+            if (typeInfo.IsDefined<IFixtureBuilder>(true))
+                return true;
 
-            static bool IsGenericTypeDefinitionItSelf(Type type, Type declaringType)
+            if (typeInfo.IsGenericTypeDefinition && AddsGenericParameters(typeInfo.Type))
             {
-                // A type is a generic type definition itself if its declaring type is not generic or
+                // If the inner class adds more generic parameters,
+                // we require that it be a fixture builder or have an implied fixture attribute
+                // to ensure required type arguments are provided.
+                return false;
+            }
+
+            // Non-generic types are implicit fixtures if they have a method with a test attribute.
+            return typeInfo.HasMethodWithAttribute(typeof(IImplyFixture));
+
+            static bool AddsGenericParameters(Type type)
+            {
+                // A type is a generic type definition itself if it
                 // it has more generic parameters than its declaring type.
-                return !declaringType.IsGenericTypeDefinition ||
-                    type.GetGenericArguments().Length > declaringType.GetGenericArguments().Length;
+                int outerGenericArgsCount = type.DeclaringType?.GetGenericArguments().Length ?? 0;
+                return type.GetGenericArguments().Length > outerGenericArgsCount;
             }
         }
 
