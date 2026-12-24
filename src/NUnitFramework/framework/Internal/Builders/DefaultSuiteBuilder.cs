@@ -32,20 +32,38 @@ namespace NUnit.Framework.Internal.Builders
             if (typeInfo.IsAbstract && !typeInfo.IsSealed)
                 return false;
 
+            if (typeInfo.Type.DeclaringType is Type declaringType &&
+                declaringType.IsGenericTypeDefinition &&
+                !declaringType.HasAttribute<IFixtureBuilder>(true))
+            {
+                // If this is a nested class and the outer class is a generic class,
+                // we require that it be a fixture builder
+                // to ensure required type arguments are provided.
+                return false;
+            }
+
+            // If this class has fixture builder attributes, it is a fixture.
             if (typeInfo.IsDefined<IFixtureBuilder>(true))
                 return true;
 
-            // Generics must have an attribute in order to provide
-            // them with arguments to determine the specific type.
-            // TODO: What about automatic fixtures? Should there
-            // be some kind of error shown?
-            if (typeInfo.IsGenericTypeDefinition)
+            if (typeInfo.IsGenericTypeDefinition && AddsGenericParameters(typeInfo.Type))
             {
-                if (typeInfo.Type.DeclaringType?.HasAttribute<IFixtureBuilder>(true) is false)
-                    return false;
+                // If the inner class adds more generic parameters,
+                // we require that it be a fixture builder or have an implied fixture attribute
+                // to ensure required type arguments are provided.
+                return false;
             }
 
+            // Non-generic types are implicit fixtures if they have a method with a test attribute.
             return typeInfo.HasMethodWithAttribute(typeof(IImplyFixture));
+
+            static bool AddsGenericParameters(Type type)
+            {
+                // A type is a generic type definition itself if it
+                // it has more generic parameters than its declaring type.
+                int outerGenericArgsCount = type.DeclaringType?.GetGenericArguments().Length ?? 0;
+                return type.GetGenericArguments().Length > outerGenericArgsCount;
+            }
         }
 
         /// <summary>

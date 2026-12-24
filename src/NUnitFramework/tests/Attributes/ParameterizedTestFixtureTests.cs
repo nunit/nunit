@@ -355,6 +355,38 @@ namespace NUnit.Framework.Tests.Attributes
         }
 
         [Test]
+        public void GenericClassWithNestedGenericClassWithoutParameters()
+        {
+            var suiteBuilder = new Framework.Internal.Builders.DefaultSuiteBuilder();
+            var typeInfo = new TypeWrapper(typeof(GenericClassWith<>.NestedGenericClassWithoutParameters<>));
+            Assert.That(suiteBuilder.CanBuildFrom(typeInfo), Is.False,
+                "Nested generic fixtures requires their own TestFixtureAttribute(s).");
+        }
+
+        [TestCase(typeof(GenericClassWithoutParameters<>))]
+        [TestCase(typeof(GenericClassWithoutParameters<>.NestedGenericClass<>))]
+        public void GenericClassWithoutParameters(Type nestedClass)
+        {
+            var suiteBuilder = new Framework.Internal.Builders.DefaultSuiteBuilder();
+            var typeInfo = new TypeWrapper(nestedClass);
+            Assert.That(suiteBuilder.CanBuildFrom(typeInfo), Is.False,
+                "Generic fixtures requires TestFixtureAttribute(s) on outer class.");
+        }
+
+        [TestCase(typeof(GenericBaseClass<>.NestedGenericClass<>), 2 * 2)]
+        [TestCase(typeof(NonGenericBaseClass.NestedGenericClass<>), 1 * 2)]
+        public void AbstractBaseClassWithNestedGenericClass(Type nestedClass, int numberOfTests)
+        {
+            var suiteBuilder = new Framework.Internal.Builders.DefaultSuiteBuilder();
+            var typeInfo = new TypeWrapper(nestedClass);
+            Assert.That(suiteBuilder.CanBuildFrom(typeInfo), Is.True,
+                "Outer class abstractness is irrelevant.");
+            TestSuite parameterizedFixture = suiteBuilder.BuildFrom(typeInfo);
+
+            Assert.That(parameterizedFixture.Tests, Has.Count.EqualTo(numberOfTests));
+        }
+
+        [Test]
         public void NonGenericClassWithNestedGenericClassTests()
         {
             var suiteBuilder = new Framework.Internal.Builders.DefaultSuiteBuilder();

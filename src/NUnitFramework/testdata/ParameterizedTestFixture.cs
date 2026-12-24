@@ -123,6 +123,71 @@ namespace NUnit.TestData
                 }
             }
         }
+
+        public class NestedGenericClassWithoutParameters<TInner>
+            where TInner : notnull
+        {
+            [Test]
+            public void Test()
+            {
+                Assert.That(typeof(TInner), Is.EqualTo(typeof(TOuter)));
+            }
+        }
+    }
+
+    public class GenericClassWithoutParameters<TOuter>
+        where TOuter : class
+    {
+        [Test]
+        public void Test()
+        {
+            Assert.That(typeof(TOuter).IsClass, Is.True);
+        }
+
+        [TestFixture(typeof(string))]
+        [TestFixture(TypeArgs = [typeof(int)])]
+        public class NestedGenericClass<TInner>
+            where TInner : notnull
+        {
+            [Test]
+            public void Test()
+            {
+                Assert.That(typeof(TInner), Is.EqualTo(typeof(TOuter)));
+            }
+        }
+    }
+
+    [TestFixture(typeof(string))]
+    [TestFixture(TypeArgs = [typeof(int)])]
+    public abstract class GenericBaseClass<TOuter>
+        where TOuter : notnull
+    {
+        [TestFixture(TypeArgs = [typeof(string)])]
+        [TestFixture(typeof(int))]
+        public class NestedGenericClass<TInner>
+            where TInner : notnull
+        {
+            [Test]
+            public void Test()
+            {
+                Assert.That(typeof(TInner), Is.EqualTo(typeof(TOuter)));
+            }
+        }
+    }
+
+    public abstract class NonGenericBaseClass
+    {
+        [TestFixture(TypeArgs = [typeof(string)])]
+        [TestFixture(typeof(int))]
+        public class NestedGenericClass<TInner>
+            where TInner : notnull
+        {
+            [Test]
+            public void Test()
+            {
+                Assert.That(typeof(TInner).IsClass, Is.True);
+            }
+        }
     }
 
     public static class NonGenericClassWith
