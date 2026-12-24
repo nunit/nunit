@@ -55,6 +55,42 @@ namespace NUnit.Framework.Tests.Attributes
             return x + y;
         }
 
+#pragma warning disable NUnit1001 // The value of the argument cannot be assigned to the parameter
+#pragma warning disable NUnit1005 // The type of the value specified via ExpectedResult cannot match the method's return type
+        [TestCase(5, 2, ExpectedResult = 7)]
+        [TestCase(0x00FFFFFF, 0, ExpectedResult = 0x00FFFFFF)]
+        public uint CanConvertIntToUInt(uint x, uint y)
+        {
+            return x + y;
+        }
+
+        [TestCase(5, 2, ExpectedResult = 7)]
+        public ushort CanConvertIntToUShort(ushort x, ushort y)
+        {
+            return (ushort)(x + y);
+        }
+
+        [TestCase(5, 2, ExpectedResult = 7)]
+        public ulong CanConvertIntToULong(ulong x, ulong y)
+        {
+            return x + y;
+        }
+
+        [TestCase(5, 2, ExpectedResult = 7)]
+        public nuint CanConvertIntToNUInt(nuint x, nuint y)
+        {
+            return x + y;
+        }
+
+        [TestCase(0x00FFFFFF, TestName = "{m}(Clear)", ExpectedResult = 0x00FFFFFF)]
+        [TestCase(0xFFFFFFFF, TestName = "{m}(White)", ExpectedResult = 0xFFFFFFFF)]
+        public uint CanConvertHexIntAndUInt(uint stopColor)
+        {
+            return stopColor;
+        }
+#pragma warning restore NUnit1005
+#pragma warning restore NUnit1001
+
         [TestCase(5, 2, ExpectedResult = 7)]
         public short CanConvertSmallIntsToShort(short x, short y)
         {
@@ -74,6 +110,10 @@ namespace NUnit.Framework.Tests.Attributes
         }
 
         [TestCase(nameof(TestCaseAttributeFixture.MethodCausesConversionOverflow), RunState.NotRunnable)]
+        [TestCase(nameof(TestCaseAttributeFixture.MethodCausesUIntConversionOverflow), RunState.NotRunnable)]
+        [TestCase(nameof(TestCaseAttributeFixture.MethodCausesUShortConversionOverflow), RunState.NotRunnable)]
+        [TestCase(nameof(TestCaseAttributeFixture.MethodCausesULongConversionOverflow), RunState.NotRunnable)]
+        [TestCase(nameof(TestCaseAttributeFixture.MethodCausesNUIntConversionOverflow), RunState.NotRunnable)]
         [TestCase(nameof(TestCaseAttributeFixture.VoidTestCaseWithExpectedResult), RunState.NotRunnable)]
         [TestCase(nameof(TestCaseAttributeFixture.TestCaseWithNullableReturnValueAndNullExpectedResult), RunState.Runnable)]
         public void TestCaseRunnableState(string methodName, RunState expectedState)
@@ -721,6 +761,36 @@ namespace NUnit.Framework.Tests.Attributes
         {
             return x + y;
         }
+
+#pragma warning disable NUnit1001 // The value of the argument cannot be assigned to the parameter
+#pragma warning disable NUnit1005 // The type of the value specified via ExpectedResult cannot match the method's return type
+        [TestCase(5, 2, ExpectedResult = 7)]
+        [TestCase(0x00FFFFFF, 0, ExpectedResult = 0x00FFFFFF)]
+        [TestCase(0x00FFFFFF, 0x00000001, ExpectedResult = 0x01000000)]
+        public uint? CanConvertIntToNullableUIntWithResult(uint? x, uint? y)
+        {
+            return x + y;
+        }
+
+        [TestCase(5, 2, ExpectedResult = 7)]
+        public ushort? CanConvertIntToNullableUShort(ushort? x, ushort? y)
+        {
+            return (ushort?)(x + y);
+        }
+
+        [TestCase(5, 2, ExpectedResult = 7)]
+        public ulong? CanConvertIntToNullableULong(ulong? x, ulong? y)
+        {
+            return x + y;
+        }
+
+        [TestCase(5, 2, ExpectedResult = 7)]
+        public nuint? CanConvertIntToNullableNUInt(nuint? x, nuint? y)
+        {
+            return x + y;
+        }
+#pragma warning restore NUnit1005
+#pragma warning restore NUnit1001
 
         [TestCase(5, 2, ExpectedResult = 7)]
         public short? CanConvertSmallIntsToNullableShort(short? x, short? y)
