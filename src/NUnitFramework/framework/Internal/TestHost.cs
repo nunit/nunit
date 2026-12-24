@@ -18,6 +18,8 @@ namespace NUnit.Framework.Internal
         /// <remarks>
         /// NUnit accepts these methods but does not run them any differently, so the host must run them itself.
         /// If NUnit's own runner runs such a method, it calls it and ignores the returned value.
+        /// There is one value per process, owned by the test host; to combine several,
+        /// register one implementation that asks each of them.
         /// </remarks>
         public static IHostRunReturnTypes? ReturnTypes { get; set; }
 
