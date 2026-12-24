@@ -70,6 +70,8 @@ namespace NUnit.Framework.Tests.Internal
                 Assert.That(RunStateOf(root, "CoroutineTests.PlainTest"), Is.EqualTo(RunState.NotRunnable));
                 Assert.That(RunStateOf(root, "CoroutineTests.ParameterizedTest(1)"), Is.EqualTo(RunState.NotRunnable));
                 Assert.That(RunStateOf(root, "CoroutineTests.SourceTest(1)"), Is.EqualTo(RunState.NotRunnable));
+                Assert.That(RunStateOf(root, "CoroutineTests.CombinatorialTest(2)"), Is.EqualTo(RunState.NotRunnable));
+                Assert.That(RunStateOf(root, "CoroutineTests.TheoryTest(3)"), Is.EqualTo(RunState.NotRunnable));
                 Assert.That(RunStateOf(root, ".CoroutineSetUpFixture"), Is.EqualTo(RunState.NotRunnable));
                 Assert.That(RunStateOf(root, ".CoroutineNamespaceSetUp"), Is.EqualTo(RunState.NotRunnable));
             });
@@ -88,6 +90,8 @@ namespace NUnit.Framework.Tests.Internal
                 Assert.That(RunStateOf(root, "CoroutineTests.ParameterizedTest(1)"), Is.EqualTo(RunState.Runnable));
                 Assert.That(RunStateOf(root, "CoroutineTests.ParameterizedTest(2)"), Is.EqualTo(RunState.Runnable));
                 Assert.That(RunStateOf(root, "CoroutineTests.SourceTest(1)"), Is.EqualTo(RunState.Runnable));
+                Assert.That(RunStateOf(root, "CoroutineTests.CombinatorialTest(2)"), Is.EqualTo(RunState.Runnable));
+                Assert.That(RunStateOf(root, "CoroutineTests.TheoryTest(3)"), Is.EqualTo(RunState.Runnable));
                 Assert.That(RunStateOf(root, "CoroutineTests.IgnoredTest"), Is.EqualTo(RunState.Ignored));
                 Assert.That(RunStateOf(root, ".CoroutineSetUpFixture"), Is.EqualTo(RunState.Runnable));
                 Assert.That(RunStateOf(root, ".CoroutineNamespaceSetUp"), Is.EqualTo(RunState.Runnable));
@@ -123,10 +127,34 @@ namespace NUnit.Framework.Tests.Internal
             {
                 Assert.That(RunStateOf(root, "CoroutineTests.VoidTest"), Is.EqualTo(RunState.Runnable));
                 Assert.That(RunStateOf(root, "CoroutineTests.TaskTest"), Is.EqualTo(RunState.Runnable));
+                Assert.That(RunStateOf(root, "CoroutineTests.TaskOfIntTest"), Is.EqualTo(RunState.NotRunnable));
                 Assert.That(host.Asked, Does.Contain(typeof(HostCoroutine)));
                 Assert.That(host.Asked, Does.Contain(typeof(int)));
                 Assert.That(host.Asked, Does.Not.Contain(typeof(void)));
                 Assert.That(host.Asked, Does.Not.Contain(typeof(Task)));
+                Assert.That(host.Asked, Does.Not.Contain(typeof(Task<int>)));
+            });
+        }
+
+        [Test]
+        public void NUnitRunnerCallsAcceptedMethodsAndIgnoresTheReturnedValue()
+        {
+            // Documented on TestHost.ReturnTypes: running these methods is the host's job.
+            TestHost.ReturnTypes = new CoroutineHost();
+            HostCoroutine.Created = 0;
+
+            var runner = new NUnitTestAssemblyRunner(new DefaultTestAssemblyBuilder());
+            runner.Load(Assembly.Load("nunit.testdata"), new Dictionary<string, object>
+            {
+                [FrameworkPackageSettings.LOAD] = new List<string> { typeof(CoroutineSetUpFixture).FullName! },
+                [FrameworkPackageSettings.NumberOfTestWorkers] = 0,
+            });
+            var result = Find(All(runner.Run(TestListener.NULL, TestFilter.Empty)), r => r.FullName, "CoroutineSetUpFixture.VoidTest");
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.ResultState, Is.EqualTo(ResultState.Success));
+                Assert.That(HostCoroutine.Created, Is.EqualTo(4), "OneTimeSetUp, SetUp, TearDown and OneTimeTearDown each called once");
             });
         }
 

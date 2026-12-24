@@ -6,7 +6,7 @@ using NUnit.Framework.Interfaces;
 namespace NUnit.Framework.Internal
 {
     /// <summary>
-    /// Extension points for a test host that builds tests with NUnit but runs some of them itself.
+    /// Extension point for a test host that builds tests with NUnit but runs some of them itself.
     /// </summary>
     public static class TestHost
     {
@@ -16,8 +16,8 @@ namespace NUnit.Framework.Internal
         /// would otherwise mark not runnable because of the return type.
         /// </summary>
         /// <remarks>
-        /// NUnit accepts these methods but does not know how to run them: the host must run them itself.
-        /// If NUnit's own runner runs such a test, it calls the method and ignores the returned value.
+        /// NUnit accepts these methods but does not run them any differently, so the host must run them itself.
+        /// If NUnit's own runner runs such a method, it calls it and ignores the returned value.
         /// </remarks>
         public static IHostRunReturnTypes? ReturnTypes { get; set; }
 

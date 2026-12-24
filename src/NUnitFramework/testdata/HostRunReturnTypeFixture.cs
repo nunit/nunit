@@ -9,6 +9,10 @@ namespace NUnit.TestData.HostRunReturnTypeFixture
     // A return type that only these tests use, so a host registered for it can't affect tests running in parallel.
     public sealed class HostCoroutine : IEnumerator
     {
+        public static int Created;
+
+        public HostCoroutine() => Created++;
+
         public object? Current => null;
 
         public bool MoveNext() => false;
@@ -33,6 +37,15 @@ namespace NUnit.TestData.HostRunReturnTypeFixture
         [TestCaseSource(nameof(Source))]
         public HostCoroutine SourceTest(int i) => new();
 
+        [Test]
+        public HostCoroutine CombinatorialTest([Values(1, 2)] int i) => new();
+
+        [DatapointSource]
+        public static readonly int[] Datapoints = { 3 };
+
+        [Theory]
+        public HostCoroutine TheoryTest(int i) => new();
+
         [TestCase(1, 2)]
         public HostCoroutine TooManyArguments(int i) => new();
 
@@ -49,6 +62,9 @@ namespace NUnit.TestData.HostRunReturnTypeFixture
 
         [Test]
         public Task TaskTest() => Task.CompletedTask;
+
+        [Test]
+        public Task<int> TaskOfIntTest() => Task.FromResult(1);
     }
 
     [TestFixture]

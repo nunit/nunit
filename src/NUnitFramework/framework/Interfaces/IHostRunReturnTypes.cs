@@ -13,8 +13,11 @@ namespace NUnit.Framework.Interfaces
     {
         /// <summary>
         /// Returns <see langword="true"/> if the host runs methods with this return type itself.
-        /// NUnit then accepts such methods instead of marking them not runnable.
+        /// NUnit then accepts such methods instead of marking them not runnable; its other checks still apply.
         /// </summary>
+        /// <remarks>
+        /// Called while tests are being built, possibly from several threads, so it should be fast and thread-safe.
+        /// </remarks>
         /// <param name="returnType">The return type of a method that NUnit would otherwise reject.</param>
         bool RunsReturnType(Type returnType);
     }
