@@ -127,6 +127,7 @@ namespace NUnit.Framework.Internal
             DefaultFloatingPointTolerance = other.DefaultFloatingPointTolerance;
 
             CurrentValueFormatter = other.CurrentValueFormatter;
+            CurrentNullEquivalents = other.CurrentNullEquivalents;
 
             Dispatcher = other.Dispatcher;
             ParallelScope = other.ParallelScope;
@@ -418,6 +419,11 @@ namespace NUnit.Framework.Internal
         /// The current head of the ValueFormatter chain, copied from MsgUtils.ValueFormatter
         /// </summary>
         public ValueFormatter CurrentValueFormatter { get; private set; }
+
+        /// <summary>
+        /// Identifies non-null values that <see cref="Is.Null"/> and <c>Is.EqualTo(null)</c> treat as null, or <see langword="null"/> if none were added.
+        /// </summary>
+        internal NullEquivalents? CurrentNullEquivalents { get; set; }
 
         /// <summary>
         /// If true, all tests must run on the same thread. No new thread may be spawned.
