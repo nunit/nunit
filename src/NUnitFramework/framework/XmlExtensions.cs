@@ -63,7 +63,7 @@ namespace NUnit.Framework
             // quick check when we expect valid input
             foreach (var c in str)
             {
-                if (c < 0x20 || c > 0x7F)
+                if (c < 0x20 || c >= 0x7F)
                 {
                     return EscapeInvalidXmlCharactersUnlikely(str);
                 }
