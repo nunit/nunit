@@ -19,7 +19,8 @@ namespace NUnit.Framework.Constraints
         /// <returns>A ConstraintResult</returns>
         public override ConstraintResult ApplyTo<TActual>(TActual actual)
         {
-            bool isNull = actual is null || UnionHelper.TryGetUnionValue(actual, out var unionValue) && unionValue is null;
+            bool isNull = NullEquivalents.IsNullOrNullEquivalent(actual) ||
+                          UnionHelper.TryGetUnionValue(actual, out var unionValue) && NullEquivalents.IsNullOrNullEquivalent(unionValue);
             return new ConstraintResult(this, actual, isNull);
         }
     }
