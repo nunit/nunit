@@ -17,7 +17,9 @@ namespace NUnit.Framework.Internal
         /// </summary>
         /// <remarks>
         /// NUnit accepts these methods but does not run them any differently, so the host must run them itself.
-        /// If NUnit's own runner runs such a method, it calls it and ignores the returned value.
+        /// If NUnit's own runner runs such a test (without an expected result), setup or teardown method,
+        /// it calls the method and ignores the returned value. For an iterator method this means the body
+        /// never runs and the test passes, so the host must make sure NUnit's runner doesn't run these methods.
         /// There is one value per process, owned by the test host; to combine several,
         /// register one implementation that asks each of them.
         /// </remarks>

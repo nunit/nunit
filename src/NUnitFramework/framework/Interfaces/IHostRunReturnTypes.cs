@@ -16,6 +16,7 @@ namespace NUnit.Framework.Interfaces
         /// NUnit then accepts such methods instead of marking them not runnable; its other checks still apply.
         /// </summary>
         /// <remarks>
+        /// Not called for void or awaitable return types, which NUnit runs itself, or for tests with an expected result.
         /// Called while tests are being built, possibly from several threads, so it should be fast and thread-safe.
         /// </remarks>
         /// <param name="returnType">The return type of a method that NUnit would otherwise reject.</param>

@@ -74,6 +74,8 @@ namespace NUnit.Framework.Tests.Internal
                 Assert.That(RunStateOf(root, "CoroutineTests.TheoryTest(3)"), Is.EqualTo(RunState.NotRunnable));
                 Assert.That(RunStateOf(root, ".CoroutineSetUpFixture"), Is.EqualTo(RunState.NotRunnable));
                 Assert.That(RunStateOf(root, ".CoroutineNamespaceSetUp"), Is.EqualTo(RunState.NotRunnable));
+                Assert.That(RunStateOf(root, "CoroutineTests.VoidTest"), Is.EqualTo(RunState.Runnable));
+                Assert.That(RunStateOf(root, "CoroutineTests.TaskTest"), Is.EqualTo(RunState.Runnable));
             });
         }
 
@@ -150,11 +152,22 @@ namespace NUnit.Framework.Tests.Internal
                 [FrameworkPackageSettings.NumberOfTestWorkers] = 0,
             });
             var result = Find(All(runner.Run(TestListener.NULL, TestFilter.Empty)), r => r.FullName, "CoroutineSetUpFixture.VoidTest");
+            var created = HostCoroutine.Created;
+
+            runner = new NUnitTestAssemblyRunner(new DefaultTestAssemblyBuilder());
+            runner.Load(Assembly.Load("nunit.testdata"), new Dictionary<string, object>
+            {
+                [FrameworkPackageSettings.LOAD] = new List<string> { typeof(CoroutineTests).FullName + ".PlainTest" },
+                [FrameworkPackageSettings.NumberOfTestWorkers] = 0,
+            });
+            var plainTest = Find(All(runner.Run(TestListener.NULL, TestFilter.Empty)), r => r.FullName, "CoroutineTests.PlainTest");
 
             Assert.Multiple(() =>
             {
+                Assert.That(plainTest.ResultState, Is.EqualTo(ResultState.Success));
+                Assert.That(HostCoroutine.Created, Is.EqualTo(created + 1), "PlainTest called once");
                 Assert.That(result.ResultState, Is.EqualTo(ResultState.Success));
-                Assert.That(HostCoroutine.Created, Is.EqualTo(4), "OneTimeSetUp, SetUp, TearDown and OneTimeTearDown each called once");
+                Assert.That(created, Is.EqualTo(4), "OneTimeSetUp, SetUp, TearDown and OneTimeTearDown each called once");
             });
         }
 
