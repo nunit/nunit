@@ -201,7 +201,7 @@ namespace NUnit.Framework.Internal.Builders
                     return;
                 }
             }
-            else if (parms is null || !parms.HasExpectedResult)
+            else if ((parms is null || !parms.HasExpectedResult) && !TestHost.RunsReturnType(returnType))
             {
                 MarkAsNotRunnable(testMethod, "Method has non-void return value, but no result is expected");
                 return;
