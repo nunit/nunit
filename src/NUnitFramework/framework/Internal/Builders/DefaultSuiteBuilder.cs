@@ -40,14 +40,16 @@ namespace NUnit.Framework.Internal.Builders
                 {
                     if (declaringType.IsGenericTypeDefinition)
                     {
-                        // If the outer class is not a non-generic static class,
-                        // we require that it be a fixture builder or have an implied fixture attribute.
+                        // If the outer class is a generic class,
+                        // we require that it be a fixture builder or have an implied fixture attribute
+                        // to ensure required type arguments are provided.
                         if (!declaringType.HasAttribute<IFixtureBuilder>(true))
                             return false;
                     }
 
                     // If the inner class adds more generic parameters,
-                    // we require that it be a fixture builder or have an implied fixture attribute.
+                    // we require that it be a fixture builder or have an implied fixture attribute
+                    // to ensure required type arguments are provided.
                     if (!isFixtureBuilder && IsGenericTypeDefinitionItSelf(typeInfo.Type, declaringType))
                         return false;
                 }
