@@ -1,0 +1,26 @@
+// Copyright (c) Charlie Poole, Rob Prouse and Contributors. MIT License - see LICENSE.txt
+
+using System;
+using NUnit.Framework.Interfaces;
+
+namespace NUnit.Framework.Internal
+{
+    /// <summary>
+    /// Extension points for a test host that builds tests with NUnit but runs some of them itself.
+    /// </summary>
+    public static class TestHost
+    {
+        /// <summary>
+        /// Return types the host runs itself, or <see langword="null"/> (the default) if there is no such host.
+        /// Set it before tests are loaded. NUnit consults it only for a test, setup or teardown method it
+        /// would otherwise mark not runnable because of the return type.
+        /// </summary>
+        /// <remarks>
+        /// NUnit accepts these methods but does not know how to run them: the host must run them itself.
+        /// If NUnit's own runner runs such a test, it calls the method and ignores the returned value.
+        /// </remarks>
+        public static IHostRunReturnTypes? ReturnTypes { get; set; }
+
+        internal static bool RunsReturnType(Type returnType) => ReturnTypes?.RunsReturnType(returnType) == true;
+    }
+}

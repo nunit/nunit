@@ -345,7 +345,7 @@ namespace NUnit.Framework.Internal
                 }
                 else
                 {
-                    if (!methodInfo.IsVoidOrUnit)
+                    if (!methodInfo.IsVoidOrUnit && !TestHost.RunsReturnType(method.ReturnType.Type))
                         MakeInvalid("SetUp and TearDown methods must return void or an awaitable type with a void result: " + method.Name);
                 }
             }
