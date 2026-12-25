@@ -221,6 +221,30 @@ namespace NUnit.Framework.Tests.Internal
                 => new TestCaseData(value).SetArgDisplayNames(displayName).Returns(displayName);
         }
 
+        #region Issue 4826 - Invalid characters in test names
+
+        // Issue 4826: characters that are invalid in XML must be escaped in the display name, as the XML result escapes them.
+        // The arguments are code points, so the names of these test cases contain no invalid characters themselves.
+        [TestCase(0xFFFF, ExpectedResult = @"""a\uffffb""")]
+        [TestCase(0x7F, ExpectedResult = @"""a\u007fb""")]
+        [TestCase(0x01, ExpectedResult = @"""a\u0001b""")]
+        [TestCase(0xD800, ExpectedResult = @"""a\ud800b""")]
+        public string InvalidCharacterInStringArgument_IsEscaped(int codePoint)
+        {
+            return new TestNameGenerator("{0}").GetDisplayName(_simpleTest, new object[] { $"a{(char)codePoint}b" });
+        }
+
+        [TestCase(0xFFFF, ExpectedResult = @"'\uffff'")]
+        [TestCase(0x7F, ExpectedResult = @"'\u007f'")]
+        [TestCase(0x01, ExpectedResult = @"'\u0001'")]
+        [TestCase(0xD800, ExpectedResult = @"'\ud800'")]
+        public string InvalidCharArgument_IsEscaped(int codePoint)
+        {
+            return new TestNameGenerator("{0}").GetDisplayName(_simpleTest, new object[] { (char)codePoint });
+        }
+
+        #endregion
+
         #region Methods Used as Data
 
         private void TestMethod()
