@@ -48,6 +48,7 @@ namespace NUnit.Framework.Constraints
             TupleComparer.Equal,
             StructuralComparer.Equal,
             EquatablesComparer.Equal,
+            SetsComparer.Equal,
             EnumerablesComparer.Equal,
             EqualsComparer.Equal,
         };
