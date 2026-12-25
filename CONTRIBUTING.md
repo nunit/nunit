@@ -62,6 +62,8 @@ AI is here to stay, and yes, we know you'll use it — we do too. The important 
 >
 > Contributions generated and submitted entirely by AI agents, without meaningful human review and ownership, are not accepted.
 >
+> We don't accept pull requests from accounts that run AI agents to send changes to many projects, even when the AI use is disclosed. Every pull request takes maintainer time to review, check and approve. Such pull requests are closed, and the account may be blocked from the NUnit organization.
+>
 > **You are responsible for everything you submit**, regardless of whether it was written by you or generated with the help of AI.  Please don't create unnecessary work for the maintainers by submitting content that hasn't been properly reviewed, understood, or tested.
 >
 > Repeated violations may result in you being blocked from contributing.
