@@ -16,6 +16,7 @@ using NUnit.Framework.Internal.Extensions;
 using System.Threading.Tasks;
 using System.ComponentModel;
 using System.Linq;
+using NUnit.Framework.Internal.Filters;
 
 #if NETFRAMEWORK
 using System.Windows.Forms;
@@ -202,6 +203,8 @@ namespace NUnit.Framework.Api
             if (LoadedTest is null)
                 throw new InvalidOperationException("Tests must be loaded before running them.");
 
+            TestContext.PartitionNumber = GetPartitionNumber(filter);
+
             _runComplete.Reset();
 
             _cancellationTokenSource?.Dispose();
@@ -233,6 +236,28 @@ namespace NUnit.Framework.Api
                 OnRunCompleted(this, EventArgs.Empty);
                 throw;
             }
+        }
+
+        private static int GetPartitionNumber(ITestFilter filter)
+        {
+            if (filter is PartitionFilter partitionFilter)
+            {
+                return (int)partitionFilter.PartitionNumber;
+            }
+
+            if (filter is not CompositeFilter compositeFilter)
+            {
+                return 0;
+            }
+
+            foreach (TestFilter subFilter in compositeFilter.Filters)
+            {
+                int partitionNumber = GetPartitionNumber(subFilter);
+                if (partitionNumber != 0)
+                    return partitionNumber;
+            }
+
+            return 0;
         }
 
         private static void OnUnhandledException(object sender, UnhandledExceptionEventArgs args)
