@@ -150,6 +150,9 @@ namespace NUnit.Framework.Internal.Builders
                 }
             }
 
+            // Escape before FullName is recalculated, so Name, FullName and the XML report agree.
+            fixture.Name = XmlExtensions.EscapeInvalidXmlCharacters(fixture.Name);
+
             if (fixture.Name != name) // name was changed
             {
                 string? nspace = typeInfo.Namespace;
