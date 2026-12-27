@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal;
+using NUnit.Framework.Internal.Commands;
 using NUnit.TestData.SetUpData;
 using NUnit.Framework.Tests.TestUtilities;
 
@@ -41,6 +42,34 @@ namespace NUnit.Framework.Tests.Internal
                 Assert.That(test.ParentFixture, Is.SameAs(suite.Parent));
                 Assert.That(fixture.Calls, Is.EqualTo(new[] { "SetUp", test.Arguments[0], "TearDown" }));
             }
+        }
+
+        [Test]
+        public void MethodTooFarBelowItsFixtureDoesNotRunSetUpTestOrTearDown()
+        {
+            var instance = new TestMethodLifeCycleFixture();
+            var method = new MethodWrapper(instance.GetType(), nameof(TestMethodLifeCycleFixture.Regular));
+            var test = new TestMethod(method);
+            var fixture = new TestFixture(method.TypeInfo);
+            fixture.Add(new TestSuite("outer").Containing(new TestSuite("inner").Containing(test)));
+
+            var result = TestBuilder.RunTest(test, instance);
+
+            Assert.That(result.ResultState, Is.EqualTo(ResultState.Error));
+            Assert.That(result.Message, Does.Contain("parent TestFixture"));
+            Assert.That(instance.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void SetUpTearDownCommandRequiresAnAttachedMethod()
+        {
+            var method = new MethodWrapper(typeof(TestMethodLifeCycleFixture), nameof(TestMethodLifeCycleFixture.Regular));
+            var fixture = new TestFixture(method.TypeInfo);
+            var command = new TestMethodCommand(new TestMethod(method, fixture));
+            var item = new SetUpTearDownItem(fixture.SetUpMethods, fixture.TearDownMethods);
+
+            Assert.That(() => new SetUpTearDownCommand(command, item),
+                Throws.InvalidOperationException.With.Message.Contains("parent TestFixture"));
         }
 
         [Test]

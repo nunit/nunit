@@ -3,7 +3,6 @@
 using System.Collections;
 using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal;
-using NUnit.Framework.Internal.Builders;
 using NUnit.TestData;
 using NUnit.Framework.Tests.TestUtilities;
 
@@ -14,13 +13,11 @@ namespace NUnit.Framework.Tests.Internal
     {
         private static readonly bool PLATFORM_IGNORE = OSPlatform.CurrentPlatform.IsUnix;
 
-        private DefaultTestCaseBuilder _builder;
         private object _testObject;
 
         [SetUp]
         public void Setup()
         {
-            _builder = new DefaultTestCaseBuilder();
             _testObject = new AsyncRealFixture();
         }
 
@@ -88,7 +85,7 @@ namespace NUnit.Framework.Tests.Internal
         [TestCaseSource(nameof(TestCases))]
         public void RunTests(IMethodInfo method, ResultState resultState, int assertionCount)
         {
-            var test = _builder.BuildFrom(method);
+            var test = TestBuilder.MakeTestFromMethod(method);
             var result = TestBuilder.RunTest(test, _testObject);
 
             Assert.That(result.ResultState, Is.EqualTo(resultState), "Wrong result state");

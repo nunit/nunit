@@ -18,8 +18,9 @@ namespace NUnit.Framework.Internal.Commands
         public SetUpTearDownCommand(TestCommand innerCommand, SetUpTearDownItem setUpTearDown)
             : base(innerCommand)
         {
-            Guard.ArgumentValid(innerCommand.Test is TestMethod, "SetUpTearDownCommand may only apply to a TestMethod", nameof(innerCommand));
-            Guard.OperationValid(Test.TypeInfo is not null, "TestMethod must have a non-null TypeInfo");
+            var testMethod = innerCommand.Test as TestMethod;
+            Guard.ArgumentValid(testMethod is not null, "SetUpTearDownCommand may only apply to a TestMethod", nameof(innerCommand));
+            testMethod.RequireParentFixture();
             ArgumentNullException.ThrowIfNull(setUpTearDown);
 
             BeforeTest = setUpTearDown.RunSetUp;
