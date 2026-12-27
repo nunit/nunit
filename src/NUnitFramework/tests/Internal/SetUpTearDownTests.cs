@@ -13,6 +13,37 @@ namespace NUnit.Framework.Tests.Internal
     public class SetUpTearDownTests
     {
         [Test]
+        public void RunTestCaseUsesTheSuppliedFixtureForSetUpAndTearDown()
+        {
+            var fixture = new TestMethodLifeCycleFixture();
+
+            var result = TestBuilder.RunTestCase(fixture, nameof(TestMethodLifeCycleFixture.Regular));
+
+            Assert.That(result.ResultState, Is.EqualTo(ResultState.Success), result.Message);
+            Assert.That(result.Test.Parent, Is.TypeOf<TestFixture>());
+            Assert.That(fixture.Calls, Is.EqualTo(new[] { "SetUp", "Regular", "TearDown" }));
+        }
+
+        [Test]
+        public void ParameterizedCasesUseTheFixtureAboveTheMethodSuite()
+        {
+            var suite = TestBuilder.MakeParameterizedMethodSuite(
+                typeof(TestMethodLifeCycleFixture), nameof(TestMethodLifeCycleFixture.Parameterized));
+
+            Assert.That(suite.Parent, Is.TypeOf<TestFixture>());
+            Assert.That(suite.Tests, Has.Count.EqualTo(2));
+            foreach (TestMethod test in suite.Tests)
+            {
+                var fixture = new TestMethodLifeCycleFixture();
+                var result = TestBuilder.RunTest(test, fixture);
+
+                Assert.That(result.ResultState, Is.EqualTo(ResultState.Success), result.Message);
+                Assert.That(test.ParentFixture, Is.SameAs(suite.Parent));
+                Assert.That(fixture.Calls, Is.EqualTo(new[] { "SetUp", test.Arguments[0], "TearDown" }));
+            }
+        }
+
+        [Test]
         public void SetUpAndTearDownCounter()
         {
             SetUpAndTearDownCounterFixture fixture = new SetUpAndTearDownCounterFixture();

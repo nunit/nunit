@@ -53,11 +53,15 @@ internal static class TestBuilder
         return test;
     }
 
-    // Will return either a ParameterizedMethodSuite or an NUnitTestMethod
-    // depending on whether the method takes arguments or not
     internal static Test MakeTestFromMethod(Type type, string methodName)
     {
-        return new DefaultTestCaseBuilder().BuildFrom(new MethodWrapper(type, methodName));
+        // Build only the requested method. Some callers use unmarked methods
+        // that would be skipped by normal fixture discovery.
+        var method = new MethodWrapper(type, methodName);
+        var fixture = new TestFixture(method.TypeInfo);
+        var test = new DefaultTestCaseBuilder().BuildFrom(method, fixture);
+        fixture.Add(test);
+        return test;
     }
 
     #endregion
