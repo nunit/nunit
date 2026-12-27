@@ -10,4 +10,4 @@ permissions:
 
 jobs:
   draft-label:
-    uses: nunit/.github/.github/workflows/draft-label.yml@7eceef553f9193d91a74b0c563bce8e4701dd024 # main
+    uses: nunit/.github/.github/workflows/draft-label.yml@1cf6d5412b15d201ca4e9688c5232d98d929722c # main
