@@ -46,14 +46,18 @@ namespace NUnit.Framework.Constraints
             static bool IsIComparable(MethodInfo method) => method.GetParameters()[0].ParameterType == typeof(object);
 
             MethodInfo? method = xType.GetMethod("CompareTo", new[] { yType });
-            if (method is null || IsIComparable(method))
-                method = FindGenericCompareTo(xType, yType);
-            if (method is not null)
+            if (method is not null && !IsIComparable(method))
                 return (int)method.Invoke(x, new[] { y })!;
 
             method = yType.GetMethod("CompareTo", new[] { xType });
-            if (method is null || IsIComparable(method))
-                method = FindGenericCompareTo(yType, xType);
+            if (method is not null && !IsIComparable(method))
+                return -(int)method.Invoke(y, new[] { x })!;
+
+            method = FindGenericCompareTo(xType, yType);
+            if (method is not null)
+                return (int)method.Invoke(x, new[] { y })!;
+
+            method = FindGenericCompareTo(yType, xType);
             if (method is not null)
                 return -(int)method.Invoke(y, new[] { x })!;
 
@@ -68,7 +72,7 @@ namespace NUnit.Framework.Constraints
 
         /// <summary>
         /// Finds <see cref="IComparable{T}.CompareTo"/> on <paramref name="type"/> for the most derived
-        /// <c>T</c> that <paramref name="argumentType"/> can be passed as.
+        /// <c>T</c> that <paramref name="argumentType"/> can be passed as, or null if there's no single most derived <c>T</c>.
         /// </summary>
         /// <remarks>
         /// <see cref="Type.GetMethod(string, Type[])"/> does not find explicit interface implementations,
@@ -82,15 +86,27 @@ namespace NUnit.Framework.Constraints
         {
             static bool IsIComparableOfT(Type t, object? _) => t.IsGenericType && t.GetGenericTypeDefinition() == typeof(IComparable<>);
 
+            Type[] comparables = type.FindInterfaces(IsIComparableOfT, null);
             Type? best = null;
-            foreach (Type comparable in type.FindInterfaces(IsIComparableOfT, null))
+            foreach (Type comparable in comparables)
             {
                 Type argument = comparable.GetGenericArguments()[0];
                 if (argument.IsAssignableFrom(argumentType) && (best is null || best.GetGenericArguments()[0].IsAssignableFrom(argument)))
                     best = comparable;
             }
 
-            return best?.GetMethod(nameof(IComparable<>.CompareTo));
+            if (best is null)
+                return null;
+
+            Type bestArgument = best.GetGenericArguments()[0];
+            foreach (Type comparable in comparables)
+            {
+                Type argument = comparable.GetGenericArguments()[0];
+                if (argument.IsAssignableFrom(argumentType) && !argument.IsAssignableFrom(bestArgument))
+                    return null;
+            }
+
+            return best.GetMethod(nameof(IComparable<>.CompareTo));
         }
     }
 }
