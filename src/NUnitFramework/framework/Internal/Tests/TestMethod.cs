@@ -51,6 +51,9 @@ namespace NUnit.Framework.Internal
 
         internal object? ExpectedResult => Parms?.ExpectedResult;
 
+        // Parameterized cases have a method suite between the case and its fixture.
+        internal TestFixture? ParentFixture => Parent as TestFixture ?? Parent?.Parent as TestFixture;
+
         #endregion
 
         #region Test Overrides

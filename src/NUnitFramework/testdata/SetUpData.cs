@@ -1,6 +1,7 @@
 // Copyright (c) Charlie Poole, Rob Prouse and Contributors. MIT License - see LICENSE.txt
 
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 
 namespace NUnit.TestData.SetUpData
@@ -72,6 +73,25 @@ namespace NUnit.TestData.SetUpData
         public void TestThree()
         {
         }
+    }
+
+    [TestFixture]
+    public class TestMethodLifeCycleFixture
+    {
+        public List<string> Calls { get; } = [];
+
+        [SetUp]
+        public void SetUp() => Calls.Add("SetUp");
+
+        [Test]
+        public void Regular() => Calls.Add("Regular");
+
+        [TestCase("First")]
+        [TestCase("Second")]
+        public void Parameterized(string value) => Calls.Add(value);
+
+        [TearDown]
+        public void TearDown() => Calls.Add("TearDown");
     }
 
     [TestFixture]
