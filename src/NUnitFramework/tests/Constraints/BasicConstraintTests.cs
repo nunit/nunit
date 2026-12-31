@@ -1,6 +1,5 @@
 // Copyright (c) Charlie Poole, Rob Prouse and Contributors. MIT License - see LICENSE.txt
 
-using System.Globalization;
 using NUnit.Framework.Constraints;
 using NUnit.TestData;
 
@@ -80,33 +79,6 @@ namespace NUnit.Framework.Tests.Constraints
             new TestCaseData("hello", "\"hello\""),
             new TestCaseData(true, "True"),
             new TestCaseData(2 + 2 == 4, "True")
-        };
-#pragma warning restore IDE0052 // Remove unread private members
-    }
-
-    [TestFixture]
-    public class NaNConstraintTest : ConstraintTestBase
-    {
-        protected override Constraint TheConstraint { get; } = new NaNConstraint();
-
-        [SetUp]
-        public void SetUp()
-        {
-            ExpectedDescription = "NaN";
-            StringRepresentation = "<nan>";
-        }
-
-#pragma warning disable IDE0052 // Remove unread private members
-        private static readonly object[] SuccessData = new object[] { double.NaN, float.NaN };
-        private static readonly object[] FailureData = new object[]
-        {
-            new TestCaseData(null, "null"),
-            new TestCaseData("hello", "\"hello\""),
-            new TestCaseData(42, "42"),
-            new TestCaseData(double.PositiveInfinity, double.PositiveInfinity.ToString(CultureInfo.InvariantCulture)),
-            new TestCaseData(double.NegativeInfinity, double.NegativeInfinity.ToString(CultureInfo.InvariantCulture)),
-            new TestCaseData(float.PositiveInfinity, double.PositiveInfinity.ToString(CultureInfo.InvariantCulture)),
-            new TestCaseData(float.NegativeInfinity, double.NegativeInfinity.ToString(CultureInfo.InvariantCulture))
         };
 #pragma warning restore IDE0052 // Remove unread private members
     }

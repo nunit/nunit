@@ -35,19 +35,18 @@ namespace NUnit.Framework.Tests.Constraints
         private static object[] FailureData => throw new NotImplementedException(nameof(FailureData) + Message);
 
         [Test, TestCaseSource(nameof(SuccessData))]
-        public void SucceedsWithGoodValues(object value)
+        public void SucceedsWithGoodValues<TValue>(TValue value)
         {
             var constraintResult = TheConstraint.ApplyTo(value);
             if (!constraintResult.IsSuccess)
             {
-                MessageWriter writer = new TextMessageWriter();
-                constraintResult.WriteMessageTo(writer);
-                Assert.Fail(writer.ToString());
+                var failureMessage = constraintResult.GetFailureMessage();
+                Assert.Fail(failureMessage);
             }
         }
 
         [Test, TestCaseSource(nameof(FailureData))]
-        public void FailsWithBadValues(object badValue, string message)
+        public void FailsWithBadValues<TValue>(TValue badValue, string message)
         {
             var constraintResult = TheConstraint.ApplyTo(badValue);
             Assert.That(constraintResult.IsSuccess, Is.False);
