@@ -202,16 +202,16 @@ namespace NUnit.Framework.Tests.Internal
         }
 
         [Test]
-        public static void LongStringArgDisplayNameIsCutOnlyForFixtures()
+        public static void LongStringArgDisplayNameIsNotCut()
         {
-            // Default test case names don't cut strings; default fixture names cut them at 40 characters.
             object value = new string('a', 50);
+            string[] expected = ["\"" + value + "\""];
 
             var caseData = new TestCaseData(value).SetArgDisplayNames(value);
-            Assert.That(caseData.ArgDisplayNames, Is.EqualTo(new[] { "\"" + new string('a', 50) + "\"" }));
+            Assert.That(caseData.ArgDisplayNames, Is.EqualTo(expected));
 
             var fixtureData = new TestFixtureData(value).SetArgDisplayNames(value);
-            Assert.That(fixtureData.ArgDisplayNames, Is.EqualTo(new[] { "\"" + new string('a', 37) + "...\"" }));
+            Assert.That(fixtureData.ArgDisplayNames, Is.EqualTo(expected));
         }
 
         [Test]

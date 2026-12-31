@@ -15,8 +15,6 @@ namespace NUnit.Framework.Internal
     /// </summary>
     public static class TypeHelper
     {
-        internal const int StringMax = 40;
-
         /// <param name="type">The type to evaluate.</param>
         extension(Type type)
         {
@@ -338,12 +336,12 @@ namespace NUnit.Framework.Internal
                 StringBuilder sb = new StringBuilder(baseName);
 
                 sb.Append('(');
-                sb.Append(DisplayName.GetValueString(arglist[0], StringMax));
+                sb.Append(DisplayName.GetValueString(arglist[0], stringMax: 0));
 
                 for (int i = 1; i < arglist.Length; i++)
                 {
                     sb.Append(',');
-                    sb.Append(DisplayName.GetValueString(arglist[i], StringMax));
+                    sb.Append(DisplayName.GetValueString(arglist[i], stringMax: 0));
                 }
 
                 sb.Append(')');
