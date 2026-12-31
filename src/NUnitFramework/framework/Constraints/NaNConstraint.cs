@@ -20,7 +20,7 @@ namespace NUnit.Framework.Constraints
         /// <returns></returns>
         public override ConstraintResult ApplyTo<TActual>(TActual actual)
         {
-            return new ConstraintResult(this, actual, Numerics.IsNaN(actual!));
+            return new ConstraintResult(this, actual, Numerics.IsNaN(actual));
         }
     }
 }

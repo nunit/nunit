@@ -35,7 +35,7 @@ namespace NUnit.Framework.Tests.Constraints
         private static object[] FailureData => throw new NotImplementedException(nameof(FailureData) + Message);
 
         [Test, TestCaseSource(nameof(SuccessData))]
-        public void SucceedsWithGoodValues<TValue>(TValue value)
+        public void SucceedsWithGoodValues(object? value)
         {
             var constraintResult = TheConstraint.ApplyTo(value);
             if (!constraintResult.IsSuccess)
@@ -46,7 +46,7 @@ namespace NUnit.Framework.Tests.Constraints
         }
 
         [Test, TestCaseSource(nameof(FailureData))]
-        public void FailsWithBadValues<TValue>(TValue badValue, string message)
+        public void FailsWithBadValues(object? badValue, string message)
         {
             var constraintResult = TheConstraint.ApplyTo(badValue);
             Assert.That(constraintResult.IsSuccess, Is.False);

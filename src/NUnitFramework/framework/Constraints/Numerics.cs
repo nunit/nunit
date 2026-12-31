@@ -889,6 +889,19 @@ namespace NUnit.Framework.Constraints
 #endif
             _ => false,
         };
+
+        /// <summary>
+        /// Whether a value is NaN.
+        /// </summary>
+        internal static bool IsNaN<T>(T value) => value switch
+        {
+            double d => double.IsNaN(d),
+            float f => float.IsNaN(f),
+#if !NETFRAMEWORK
+            Half h => Half.IsNaN(h),
+#endif
+            _ => false,
+        };
         #endregion
 
         #region Tolerance Ranges
