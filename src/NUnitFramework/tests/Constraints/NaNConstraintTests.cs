@@ -37,6 +37,7 @@ namespace NUnit.Framework.Tests.Constraints
     #endif
                 new TestCaseData(1, "Expected: NaN"),
                 new TestCaseData("NaN", "Expected: NaN"),
+                new TestCaseData(null, "Expected: NaN"),
             ];
 #pragma warning restore IDE0052 // Remove unread private members
     }
