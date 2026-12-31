@@ -1,6 +1,7 @@
 // Copyright (c) Charlie Poole, Rob Prouse and Contributors. MIT License - see LICENSE.txt
 
 using System;
+using System.Globalization;
 using NUnit.Framework.Constraints;
 using NUnit.Framework.Internal;
 
@@ -207,6 +208,29 @@ namespace NUnit.Framework.Tests.Internal
             _writer.DisplayDifferences(int.MaxValue, int.MinValue, new Tolerance(1));
             string message = _writer.ToString();
             Assert.That(message, Does.EndWith(TextMessageWriter.Pfx_Difference + "4294967295" + NL));
+        }
+
+        [Test]
+        public void DisplayDifferences_NaNDifference_UnderCustomNaNSymbolCulture()
+        {
+            CultureInfo culture = CultureInfo.CurrentCulture;
+
+            try
+            {
+                CultureInfo customCulture = new CultureInfo("en-US");
+                customCulture.NumberFormat.NaNSymbol = "NOT_A_NUMBER";
+
+                CultureInfo.CurrentCulture = customCulture;
+
+                _writer.DisplayDifferences(1.0, double.NaN, new Tolerance(0.0));
+                string message = _writer.ToString();
+
+                Assert.That(message, Does.Not.Contain("Off by"));
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = culture;
+            }
         }
 
         [Test]
