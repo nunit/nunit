@@ -1714,5 +1714,36 @@ namespace NUnit.Framework.Tests.Constraints
         {
             Assert.That(Numerics.IsFixedPointNumeric(1000m), Is.False);
         }
+
+        [Test]
+        public void IsNaNRecognizesDoubleNaN()
+        {
+            Assert.That(Numerics.IsNaN(double.NaN), Is.True);
+            Assert.That(Numerics.IsNaN(1.0d), Is.False);
+        }
+
+        [Test]
+        public void IsNaNRecognizesFloatNaN()
+        {
+            Assert.That(Numerics.IsNaN(float.NaN), Is.True);
+            Assert.That(Numerics.IsNaN(1.0f), Is.False);
+        }
+
+#if !NETFRAMEWORK
+        [Test]
+        public void IsNaNRecognizesHalfNaN()
+        {
+            Assert.That(Numerics.IsNaN(Half.NaN), Is.True);
+            Assert.That(Numerics.IsNaN((Half)1), Is.False);
+        }
+#endif
+
+        [Test]
+        public void IsNaNRejectsNonFloatingPointValues()
+        {
+            Assert.That(Numerics.IsNaN(1), Is.False);
+            Assert.That(Numerics.IsNaN(1.0m), Is.False);
+            Assert.That(Numerics.IsNaN("NaN"), Is.False);
+        }
     }
 }

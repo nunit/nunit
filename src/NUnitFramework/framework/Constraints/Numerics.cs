@@ -876,6 +876,19 @@ namespace NUnit.Framework.Constraints
             double doubleValue = ConvertToValue<double>(value);
             return double.IsNaN(doubleValue) || double.IsInfinity(doubleValue);
         }
+
+        /// <summary>
+        /// Whether a boxed value is NaN.
+        /// </summary>
+        internal static bool IsNaN(object value) => value switch
+        {
+            double d => double.IsNaN(d),
+            float f => float.IsNaN(f),
+#if !NETFRAMEWORK
+            Half h => Half.IsNaN(h),
+#endif
+            _ => false,
+        };
         #endregion
 
         #region Tolerance Ranges

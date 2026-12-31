@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections;
-using System.Globalization;
 using NUnit.Framework.Constraints;
 
 namespace NUnit.Framework.Internal
@@ -325,14 +324,14 @@ namespace NUnit.Framework.Internal
             if (tolerance.Mode != ToleranceMode.Linear && tolerance.Mode != ToleranceMode.Percent)
                 return;
 
-            string differenceString = tolerance.Amount is TimeSpan
-                ? MsgUtils.FormatValue(DateTimes.Difference(expected, actual)) // TimeSpan tolerance applied in linear mode only
-                : MsgUtils.FormatValue(Numerics.Difference(expected, actual, tolerance.Mode));
+            object difference = tolerance.Amount is TimeSpan
+                ? DateTimes.Difference(expected, actual) // TimeSpan tolerance applied in linear mode only
+                : Numerics.Difference(expected, actual, tolerance.Mode);
 
-            if (differenceString != double.NaN.ToString(CultureInfo.InvariantCulture))
+            if (!Numerics.IsNaN(difference))
             {
                 Write(Pfx_Difference);
-                Write(differenceString);
+                Write(MsgUtils.FormatValue(difference));
                 if (tolerance.Mode != ToleranceMode.Linear)
                     Write(" {0}", tolerance.Mode);
                 WriteLine();
