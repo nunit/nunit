@@ -19,8 +19,7 @@ namespace NUnit.Framework.Tests
         [SetUp]
         public void CreateWorkItems()
         {
-            IMethodInfo method = new MethodWrapper(typeof(DummyFixture), "DummyTest");
-            Test test = new TestMethod(method);
+            var test = TestBuilder.MakeTestCase(typeof(DummyFixture), nameof(DummyFixture.DummyTest));
 
             _context = new TestExecutionContext();
 
@@ -55,6 +54,17 @@ namespace NUnit.Framework.Tests
                 Assert.That(_context.CurrentResult.ResultState, Is.EqualTo(ResultState.Success));
                 Assert.That(_context.ExecutionStatus, Is.EqualTo(TestExecutionStatus.Running));
             });
+        }
+
+        [Test]
+        public void ParentlessMethodIsRejectedEvenWithoutSetUpOrTearDown()
+        {
+            var test = new TestMethod(new MethodWrapper(typeof(DummyFixture), nameof(DummyFixture.DummyTest)));
+
+            var result = TestBuilder.RunTest(test);
+
+            Assert.That(result.ResultState, Is.EqualTo(ResultState.Error));
+            Assert.That(result.Message, Does.Contain(nameof(InvalidOperationException)).And.Contain("parent TestFixture"));
         }
 
         [Test]

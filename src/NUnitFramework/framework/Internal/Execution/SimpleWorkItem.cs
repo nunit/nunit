@@ -80,6 +80,8 @@ namespace NUnit.Framework.Internal.Execution
             if (Test.RunState == RunState.Runnable ||
                 (Test.RunState == RunState.Explicit && Filter.IsExplicitMatch(Test)))
             {
+                var parentFixture = _testMethod.RequireParentFixture();
+
                 // Command to execute test
                 TestCommand command = new TestMethodCommand(_testMethod);
 
@@ -93,20 +95,13 @@ namespace NUnit.Framework.Internal.Execution
                     Test.Actions.Where(action => action.AppliesToTest()),
                     (c, action) => new TestActionCommand(c, action));
 
-                var parentFixture = _testMethod.ParentFixture;
-
-                // Runners can also build a test method without attaching it to a fixture.
-                ITypeInfo typeInfo = Test.TypeInfo!;
-                var setUpMethods = parentFixture?.SetUpMethods ?? typeInfo.GetMethodsWithAttribute<SetUpAttribute>(true);
-                var tearDownMethods = parentFixture?.TearDownMethods ?? typeInfo.GetMethodsWithAttribute<TearDownAttribute>(true);
-
                 // Build the chain of SetUpTearDownCommands
-                var setUpTearDownList = BuildSetUpTearDownList(setUpMethods, tearDownMethods);
+                var setUpTearDownList = BuildSetUpTearDownList(parentFixture.SetUpMethods, parentFixture.TearDownMethods);
                 command = command.WrapWith(setUpTearDownList, (c, item) => new SetUpTearDownCommand(c, item));
 
                 // Dispose of fixture if necessary
-                var isInstancePerTestCase = Test.HasLifeCycle(LifeCycle.InstancePerTestCase);
-                if (isInstancePerTestCase && parentFixture is not null && DisposeHelper.IsDisposable(parentFixture.TypeInfo.Type))
+                var isInstancePerTestCase = parentFixture.LifeCycle == LifeCycle.InstancePerTestCase;
+                if (isInstancePerTestCase && DisposeHelper.IsDisposable(parentFixture.TypeInfo.Type))
                     command = new DisposeFixtureCommand(command);
 
                 // Build the chain of TestActionCommands for actions inherited from enclosing suites,

@@ -54,10 +54,12 @@ internal static class TestBuilder
     }
 
     internal static Test MakeTestFromMethod(Type type, string methodName)
+        => MakeTestFromMethod(new MethodWrapper(type, methodName));
+
+    internal static Test MakeTestFromMethod(IMethodInfo method)
     {
         // Build only the requested method. Some callers use unmarked methods
         // that would be skipped by normal fixture discovery.
-        var method = new MethodWrapper(type, methodName);
         var fixture = new TestFixture(method.TypeInfo);
         var test = new DefaultTestCaseBuilder().BuildFrom(method, fixture);
         fixture.Add(test);

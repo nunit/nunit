@@ -56,6 +56,13 @@ namespace NUnit.Framework.Internal
 
         #endregion
 
+        internal TestFixture RequireParentFixture()
+        {
+            var fixture = ParentFixture;
+            Guard.OperationValid(fixture is not null, "TestMethod must have a parent TestFixture");
+            return fixture;
+        }
+
         #region Test Overrides
 
         /// <summary>
