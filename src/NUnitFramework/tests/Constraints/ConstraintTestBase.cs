@@ -52,9 +52,8 @@ namespace NUnit.Framework.Tests.Constraints
             var constraintResult = TheConstraint.ApplyTo(badValue);
             Assert.That(constraintResult.IsSuccess, Is.False);
 
-            var writer = new TextMessageWriter();
-            constraintResult.WriteMessageTo(writer);
-            Assert.That(writer.ToString(), Does.Contain(ExpectedDescription).And.Contains(message));
+            var failureMessage = constraintResult.GetFailureMessage();
+            Assert.That(failureMessage, Does.Contain(ExpectedDescription).And.Contains(message));
         }
     }
 }
