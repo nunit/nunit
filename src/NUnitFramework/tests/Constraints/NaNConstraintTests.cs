@@ -57,9 +57,9 @@ namespace NUnit.Framework.Tests.Constraints
 #pragma warning restore IDE0052 // Remove unread private members
 
         [Test, TestCaseSource(nameof(SuccessData))]
-        public void SucceedsWithGoodValues<TValue>(TValue value) => base.SucceedsWithGoodValues(value);
+        public new void SucceedsWithGoodValues<TValue>(TValue value) => base.SucceedsWithGoodValues(value);
 
         [Test, TestCaseSource(nameof(FailureData))]
-        public void FailsWithBadValues<TValue>(TValue badValue, string message) => base.FailsWithBadValues(badValue, message);
+        public new void FailsWithBadValues<TValue>(TValue badValue, string message) => base.FailsWithBadValues(badValue, message);
     }
 }
