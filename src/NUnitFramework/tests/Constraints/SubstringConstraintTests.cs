@@ -26,7 +26,7 @@ namespace NUnit.Framework.Tests.Constraints
             new TestCaseData("HELLO", "\"HELLO\""),
             new TestCaseData("What the hell?", "\"What the hell?\""),
             new TestCaseData(string.Empty, "<string.Empty>"),
-            new TestCaseData(null, "null")
+            new TestCaseData(null, "null") { TypeArgs = [typeof(object)] }
         };
 #pragma warning restore IDE0052 // Remove unread private members
 
@@ -136,7 +136,7 @@ namespace NUnit.Framework.Tests.Constraints
             new TestCaseData("goodbye", "\"goodbye\""),
             new TestCaseData("What the hell?", "\"What the hell?\""),
             new TestCaseData(string.Empty, "<string.Empty>"),
-            new TestCaseData(null, "null")
+            new TestCaseData(null, "null") { TypeArgs = [typeof(object)] }
         };
 #pragma warning restore IDE0052 // Remove unread private members
 

@@ -18,7 +18,7 @@ namespace NUnit.Framework.Tests.Constraints
 
 #pragma warning disable IDE0052 // Remove unread private members
         private static readonly object[] SuccessData = new object[] { 42, "Hello" };
-        private static readonly object?[] FailureData = new object?[] { new object?[] { null, "null" } };
+        private static readonly object?[] FailureData = new object?[] { new TestCaseData(null, "null") { TypeArgs = [typeof(object)] } };
 #pragma warning restore IDE0052 // Remove unread private members
 
         [Test]

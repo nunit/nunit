@@ -165,7 +165,7 @@ namespace NUnit.Framework.Tests.Constraints
         private static readonly object[] FailureData = new object[]
         {
             new TestCaseData("Hello", "\"Hello\""),
-            new TestCaseData(null, "null")
+            new TestCaseData(null, "null") { TypeArgs = [typeof(object)] }
         };
 #pragma warning restore IDE0052 // Remove unread private members
     }

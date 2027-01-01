@@ -55,11 +55,5 @@ namespace NUnit.Framework.Tests.Constraints
                 new TestCaseData(float.NegativeInfinity, double.NegativeInfinity.ToString(CultureInfo.InvariantCulture))
             ];
 #pragma warning restore IDE0052 // Remove unread private members
-
-        [Test, TestCaseSource(nameof(SuccessData))]
-        public new void SucceedsWithGoodValues<TValue>(TValue value) => base.SucceedsWithGoodValues(value);
-
-        [Test, TestCaseSource(nameof(FailureData))]
-        public new void FailsWithBadValues<TValue>(TValue badValue, string message) => base.FailsWithBadValues(badValue, message);
     }
 }

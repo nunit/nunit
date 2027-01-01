@@ -35,7 +35,7 @@ namespace NUnit.Framework.Tests.Constraints
         private static readonly object[] FailureData = new object[]
         {
             new TestCaseData(5, "5"),
-            new TestCaseData(null, "null"),
+            new TestCaseData(null, "null") { TypeArgs = [typeof(object)] },
             new TestCaseData("Hello", "\"Hello\""),
             new TestCaseData(double.NaN, double.NaN.ToString(CultureInfo.InvariantCulture)),
             new TestCaseData(double.PositiveInfinity, double.PositiveInfinity.ToString(CultureInfo.InvariantCulture))
