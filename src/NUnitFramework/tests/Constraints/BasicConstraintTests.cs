@@ -18,7 +18,7 @@ namespace NUnit.Framework.Tests.Constraints
         }
 
 #pragma warning disable IDE0052 // Remove unread private members
-        private static readonly object?[] SuccessData = new object?[] { null };
+        private static readonly object?[] SuccessData = new object?[] { new TestCaseData((object?)null) { TypeArgs = [typeof(object)] } };
         private static readonly object[] FailureData = new object[] { new object[] { "hello", "\"hello\"" } };
 #pragma warning restore IDE0052 // Remove unread private members
 
@@ -51,7 +51,7 @@ namespace NUnit.Framework.Tests.Constraints
         private static readonly object[] SuccessData = new object[] { true, 2 + 2 == 4 };
         private static readonly object[] FailureData = new object[]
         {
-            new object?[] { null, "null" },
+            new TestCaseData(null, "null") { TypeArgs = [typeof(object)] },
             new object[] { "hello", "\"hello\"" },
             new object[] { false, "False" },
             new object[] { 2 + 2 == 5, "False" }
@@ -75,7 +75,7 @@ namespace NUnit.Framework.Tests.Constraints
         private static readonly object[] SuccessData = new object[] { false, 2 + 2 == 5 };
         private static readonly object[] FailureData = new object[]
         {
-            new TestCaseData(null, "null"),
+            new TestCaseData(null, "null") { TypeArgs = [typeof(object)] },
             new TestCaseData("hello", "\"hello\""),
             new TestCaseData(true, "True"),
             new TestCaseData(2 + 2 == 4, "True")
@@ -99,7 +99,7 @@ namespace NUnit.Framework.Tests.Constraints
         private static readonly object[] SuccessData = new object[] { 3, 9 };
         private static readonly object[] FailureData = new object[]
         {
-            new object?[] { null, "null" },
+            new TestCaseData(null, "null") { TypeArgs = [typeof(object)] },
             new object[] { "hello", "\"hello\"" },
             new object[] { false, "False" },
             new object[] { 2, "2" }
