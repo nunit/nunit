@@ -7,7 +7,7 @@ namespace NUnit.Framework.Internal.Filters
     /// <summary>
     /// IdFilter selects tests based on their id
     /// </summary>
-    internal sealed class IdFilter : ValueMatchFilter
+    internal sealed class IdFilter : SingleValueFilter
     {
         internal const string XmlElementName = "id";
 
@@ -17,6 +17,12 @@ namespace NUnit.Framework.Internal.Filters
         /// <param name="id">The id the filter will recognize.</param>
         public IdFilter(string id) : base(id, false)
         {
+        }
+
+        /// <inheritdoc/>
+        public override string? GetValue(ITest test)
+        {
+            return test.Id;
         }
 
         /// <summary>

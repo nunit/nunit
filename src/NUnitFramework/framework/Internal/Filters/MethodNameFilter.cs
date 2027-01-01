@@ -7,7 +7,7 @@ namespace NUnit.Framework.Internal.Filters
     /// <summary>
     /// FullName filter selects tests based on their FullName
     /// </summary>
-    internal sealed class MethodNameFilter : ValueMatchFilter
+    internal sealed class MethodNameFilter : SingleValueFilter
     {
         internal const string XmlElementName = "method";
 
@@ -20,12 +20,10 @@ namespace NUnit.Framework.Internal.Filters
         {
         }
 
-        /// <summary>
-        /// Match a test against a single value.
-        /// </summary>
-        public override bool Match(ITest test)
+        /// <inheritdoc/>
+        public override string? GetValue(ITest test)
         {
-            return Match(test.MethodName);
+            return test.MethodName;
         }
 
         /// <summary>

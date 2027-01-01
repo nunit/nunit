@@ -9,6 +9,8 @@ namespace NUnit.Framework.Tests.Internal.Filters
 {
     public class InFilterTests : TestFilterTests
     {
+        private const string NESTED_CLASS = "NUnit.TestData.Filters.NestingFixture+NestedFixture";
+
         [Test]
         public void OptimizeSameKind()
         {
@@ -114,13 +116,25 @@ namespace NUnit.Framework.Tests.Internal.Filters
             Assert.That(InFilter.Optimize(filter), Is.SameAs(filter));
         }
 
-        [Test]
-        public void OptimizeMixedSelectsSameTests()
+        private static readonly TestFilter[][] FiltersOfEachKind =
         {
-            var filter = new OrFilter(
-                new FullNameFilter(DUMMY_CLASS),
-                new FullNameFilter(ANOTHER_CLASS_REGEX, isRegex: true),
-                new FullNameFilter(NestedFixtureSuite.FullName));
+            new TestFilter[] { new ClassNameFilter(DUMMY_CLASS), new ClassNameFilter(NESTED_CLASS) },
+            new TestFilter[] { new FullNameFilter(DUMMY_CLASS), new FullNameFilter(NESTED_CLASS) },
+            new TestFilter[] { new MethodNameFilter("Test"), new MethodNameFilter("Test1") },
+            new TestFilter[] { new NamespaceFilter("NUnit.TestData.Filters"), new NamespaceFilter("Unknown") },
+            new TestFilter[] { new TestNameFilter("Test"), new TestNameFilter("DummyFixture") },
+        };
+
+        [Test]
+        public void OptimizedFilterSelectsSameTests(
+            [ValueSource(nameof(FiltersOfEachKind))] TestFilter[] filters,
+            [Values] bool mixed)
+        {
+            // A test method has a class name, but a class filter does not match it explicitly.
+            // If it did, a class filter would run the explicit tests of the class.
+            var filter = new OrFilter(mixed
+                ? [.. filters, new FullNameFilter(ANOTHER_CLASS_REGEX, isRegex: true)]
+                : filters);
             TestFilter optimized = InFilter.Optimize(filter);
             Assert.That(optimized, Is.Not.SameAs(filter));
 

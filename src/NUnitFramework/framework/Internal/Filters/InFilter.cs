@@ -12,21 +12,18 @@ namespace NUnit.Framework.Internal.Filters
     /// </summary>
     internal sealed class InFilter : TestFilter
     {
-        private readonly Func<ITest, string?> _selector;
+        private readonly SingleValueFilter _filter;
         private readonly HashSet<string?> _values;
-        private readonly string _xmlElementName;
 
         /// <summary>
         /// Constructs new InFilter.
         /// </summary>
-        /// <param name="selector">Selector to get value to check.</param>
+        /// <param name="filter">One of the filters to replace, which gives the value of a test to check.</param>
         /// <param name="values">Valid values for the filter.</param>
-        /// <param name="xmlElementName">The XML element name the original filter used.</param>
-        private InFilter(Func<ITest, string?> selector, IEnumerable<string?> values, string xmlElementName)
+        private InFilter(SingleValueFilter filter, IEnumerable<string?> values)
         {
-            _selector = selector;
+            _filter = filter;
             _values = new HashSet<string?>(values);
-            _xmlElementName = xmlElementName;
         }
 
         /// <summary>
@@ -45,7 +42,7 @@ namespace NUnit.Framework.Internal.Filters
 
             foreach (var filter in orFilter.Filters)
             {
-                if (!SupportsLookup(filter))
+                if (filter is not SingleValueFilter { IsRegex: false })
                 {
                     others.Add(filter);
                     continue;
@@ -82,75 +79,31 @@ namespace NUnit.Framework.Internal.Filters
         /// </summary>
         public static bool TryOptimize(OrFilter orFilter, [NotNullWhen(true)] out InFilter? optimized)
         {
-            // check if we have all filters accessing same field in OR fashion without regex
-            var hashCommonTypeAndNonRegex = orFilter.Filters.Length > 0;
-            Type? commonType = null;
+            optimized = null;
+
+            TestFilter[] filters = orFilter.Filters;
+            if (filters.Length == 0 || filters[0] is not SingleValueFilter first)
+                return false;
 
             // eagerly build expected value collection
-            var expectedValues = new List<string?>(orFilter.Filters.Length);
+            var expectedValues = new List<string?>(filters.Length);
 
             // Use foreach-loop against array instead of LINQ for best performance
-            foreach (var filter in orFilter.Filters)
+            foreach (TestFilter filter in filters)
             {
-                // make sure invariants are valid
-                commonType ??= filter.GetType();
-                hashCommonTypeAndNonRegex &= commonType == filter.GetType();
+                if (filter is not SingleValueFilter { IsRegex: false } exact || exact.GetType() != first.GetType())
+                    return false;
 
-                // our supported filter types
-                hashCommonTypeAndNonRegex &= SupportsLookup(filter);
-
-                if (!hashCommonTypeAndNonRegex)
-                {
-                    break;
-                }
-
-                expectedValues.Add(((ValueMatchFilter)filter).ExpectedValue);
+                expectedValues.Add(exact.ExpectedValue);
             }
 
-            if (hashCommonTypeAndNonRegex)
-            {
-                // we can transform, all filters in non-empty collection are of same type
-                Func<ITest, string?> selector = orFilter.Filters[0] switch
-                {
-                    ClassNameFilter _ => test => test.ClassName,
-                    FullNameFilter _ => test => test.FullName,
-                    IdFilter _ => test => test.Id,
-                    MethodNameFilter _ => test => test.MethodName,
-                    NamespaceFilter _ => test => test.TypeInfo?.Namespace,
-                    TestNameFilter _ => test => test.Name,
-                    _ => throw new InvalidOperationException("Invalid filter, logic wrong")
-                };
-                string xmlElementName = orFilter.Filters[0] switch
-                {
-                    ClassNameFilter _ => ClassNameFilter.XmlElementName,
-                    FullNameFilter _ => FullNameFilter.XmlElementName,
-                    IdFilter _ => IdFilter.XmlElementName,
-                    MethodNameFilter _ => MethodNameFilter.XmlElementName,
-                    NamespaceFilter _ => NamespaceFilter.XmlElementName,
-                    TestNameFilter _ => TestNameFilter.XmlElementName,
-                    _ => throw new InvalidOperationException("Invalid filter, logic wrong")
-                };
-                optimized = new InFilter(selector, expectedValues, xmlElementName);
-                return true;
-            }
-
-            optimized = default;
-            return false;
-        }
-
-        private static bool SupportsLookup(TestFilter filter)
-        {
-            return filter is ClassNameFilter { IsRegex: false }
-                || filter is FullNameFilter { IsRegex: false }
-                || filter is IdFilter { IsRegex: false }
-                || filter is MethodNameFilter { IsRegex: false }
-                || filter is NamespaceFilter { IsRegex: false }
-                || filter is TestNameFilter { IsRegex: false };
+            optimized = new InFilter(first, expectedValues);
+            return true;
         }
 
         public override bool Match(ITest test)
         {
-            return _values.Contains(_selector(test));
+            return _values.Contains(_filter.GetValue(test));
         }
 
         public override TNode AddToXml(TNode parentNode, bool recursive)
@@ -162,7 +115,7 @@ namespace NUnit.Framework.Internal.Filters
             {
                 if (value is not null)
                 {
-                    result.AddElement(_xmlElementName, value);
+                    result.AddElement(_filter.XmlName, value);
                 }
             }
 
