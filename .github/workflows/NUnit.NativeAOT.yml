@@ -1,0 +1,46 @@
+name: NativeAOT tests
+
+on:
+  push:
+    branches:
+      - main
+      - release
+      - 'v3'
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  test-nativeaot-linux:
+    name: NativeAOT tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+    - name: ⤵️ Checkout Source
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        fetch-depth: 0
+
+    - name: 🛠️ Setup .NET
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+      with:
+        global-json-file: global.json
+        dotnet-version: |
+          10.0.x
+
+    - name: 🛠️ Install NativeAOT prerequisites
+      run: |
+        sudo apt-get update
+        sudo apt-get install --yes clang zlib1g-dev
+
+    - name: 🧪 Build and run NativeAOT tests
+      run: |
+        dotnet publish src/NUnitFramework/nativeaot-tests/nunit.nativeaot.tests.csproj \
+          -c Release -f net10.0 -r linux-x64 -o artifacts/nativeaot-tests
+        ./artifacts/nativeaot-tests/nunit.nativeaot.tests --workers=0
