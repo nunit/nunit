@@ -1,6 +1,7 @@
 // Copyright (c) Charlie Poole, Rob Prouse and Contributors. MIT License - see LICENSE.txt
 
 using System.Collections.Generic;
+using NUnit.Framework.Constraints;
 
 namespace NUnit.Framework.Tests.Constraints
 {
@@ -66,6 +67,54 @@ namespace NUnit.Framework.Tests.Constraints
 
             Assert.That(actual, Is.EqualTo(expected));
             Assert.That(actual, Is.EquivalentTo(expected));
+        }
+
+        [Test]
+        public void SetItemsUseTheTolerance()
+        {
+            Assert.That(new HashSet<double> { 1.05 }, Is.EqualTo(new HashSet<double> { 1.0 }).Within(0.1));
+            Assert.That(new HashSet<double> { 1.2 }, Is.Not.EqualTo(new HashSet<double> { 1.0 }).Within(0.1));
+        }
+
+        [Test]
+        public void NestedSetItemsUseTheTolerance()
+        {
+            var expected = new List<HashSet<double>> { new() { 1.0, 2.0 } };
+            var actual = new List<HashSet<double>> { new() { 2.05, 1.05 } };
+
+            Assert.That(actual, Is.EqualTo(expected).Within(0.1));
+        }
+
+        [Test]
+        public void SelfContainingSets_DoNotRecurseForever()
+        {
+            var x = new HashSet<object>();
+            x.Add(x);
+            var y = new HashSet<object>();
+            y.Add(y);
+
+            var comparer = new NUnitEqualityComparer();
+            comparer.ExternalComparers.Add(new DetectRecursionComparer(30));
+            var tolerance = Tolerance.Default;
+
+            bool equal = true;
+            Assert.DoesNotThrow(() => equal = comparer.AreEqual(x, y, ref tolerance));
+            Assert.That(equal, Is.False);
+        }
+
+        [Test]
+        public void MatchingSetItems_LeavesNoFailurePoints()
+        {
+            var comparer = new NUnitEqualityComparer();
+            var tolerance = Tolerance.Default;
+            var expected = new List<HashSet<int[]>> { new() { new[] { 1, 2 } } };
+            var actual = new List<HashSet<int[]>> { new() { new[] { 1, 3 } } };
+
+            Assert.That(comparer.AreEqual(expected, actual, ref tolerance), Is.False);
+
+            // Only the list's own failure point, nothing from inside the set.
+            Assert.That(comparer.FailurePoints, Has.Count.EqualTo(1));
+            Assert.That(comparer.FailurePoints[0].Position, Is.EqualTo(0));
         }
 
         [Test]

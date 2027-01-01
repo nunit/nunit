@@ -16,10 +16,53 @@ namespace NUnit.Framework.Constraints.Comparers
             if (x is not IEnumerable xEnumerable || y is not IEnumerable yEnumerable || !IsSet(x.GetType()) || !IsSet(y.GetType()))
                 return EqualMethodResult.TypesNotSupported;
 
-            // Same approach as the keys in DictionariesComparer.
-            var tally = new CollectionTally<object>(xEnumerable, equalityComparer);
-            tally.TryRemove(yEnumerable);
-            return tally.Result.MissingItems.Count == 0 && tally.Result.ExtraItems.Count == 0
+            var expected = new List<object?>();
+            foreach (object? item in xEnumerable)
+                expected.Add(item);
+
+            var matched = new bool[expected.Count];
+            int firstUnmatched = 0;
+            int matchedCount = 0;
+
+            ComparisonState comparisonState = state.PushComparison(x, y);
+            IList<NUnitEqualityComparer.FailurePoint> failurePoints = equalityComparer.FailurePoints;
+            int failurePointCount = failurePoints.Count;
+
+            foreach (object? actualItem in yEnumerable)
+            {
+                // Scan from the first unmatched item, so sets that enumerate in the same order match in one pass.
+                int match = -1;
+                for (int i = firstUnmatched; i < expected.Count; i++)
+                {
+                    if (matched[i])
+                        continue;
+
+                    EqualMethodResult result = equalityComparer.AreEqual(expected[i], actualItem, ref tolerance, comparisonState);
+
+                    // A failed probe isn't a failure of the sets, so drop the failure points it left behind.
+                    while (failurePoints.Count > failurePointCount)
+                        failurePoints.RemoveAt(0);
+
+                    if (result == EqualMethodResult.ToleranceNotSupported)
+                        return result;
+
+                    if (result == EqualMethodResult.ComparedEqual)
+                    {
+                        match = i;
+                        break;
+                    }
+                }
+
+                if (match < 0)
+                    return EqualMethodResult.ComparedNotEqual;
+
+                matched[match] = true;
+                matchedCount++;
+                while (firstUnmatched < matched.Length && matched[firstUnmatched])
+                    firstUnmatched++;
+            }
+
+            return matchedCount == expected.Count
                 ? EqualMethodResult.ComparedEqual
                 : EqualMethodResult.ComparedNotEqual;
         }
