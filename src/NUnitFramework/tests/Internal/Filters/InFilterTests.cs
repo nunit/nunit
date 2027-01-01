@@ -1,5 +1,6 @@
 // Copyright (c) Charlie Poole, Rob Prouse and Contributors. MIT License - see LICENSE.txt
 
+using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal;
 using NUnit.Framework.Internal.Filters;
 using NUnit.Framework.Tests.Attributes;
@@ -70,6 +71,74 @@ namespace NUnit.Framework.Tests.Internal.Filters
             Assert.That(filter, Is.TypeOf<InFilter>());
             Assert.That(filter.Match(DummyFixtureSuite));
             Assert.That(filter.Match(AnotherFixtureSuite));
+        }
+
+        [Test]
+        public void BuildFromXmlFullNamesAndRegex()
+        {
+            // The NUnit3TestAdapter selects tests by full name, and uses a regex for the names with characters
+            // that are invalid in XML. One such name must not turn off the lookup of all the others.
+            TestFilter filter = TestFilter.FromXml(
+                $"<filter><or><test>{DUMMY_CLASS}</test><test re='1'>{ANOTHER_CLASS_REGEX}</test><test>Unknown</test></or></filter>");
+
+            Assert.That(filter, Is.TypeOf<OrFilter>());
+            TestFilter[] filters = ((OrFilter)filter).Filters;
+            Assert.That(filters, Has.Length.EqualTo(2));
+            Assert.That(filters[0], Is.TypeOf<InFilter>());
+            Assert.That(filters[1], Is.TypeOf<FullNameFilter>());
+        }
+
+        [Test]
+        public void OptimizeGroupsFiltersOfSameKind()
+        {
+            var category = new CategoryFilter("Dummy");
+            var id = new IdFilter("Id-1");
+            var filter = new OrFilter(
+                new FullNameFilter("A"), category, new TestNameFilter("B"), id, new FullNameFilter("C"), new TestNameFilter("D"));
+
+            TestFilter optimized = InFilter.Optimize(filter);
+
+            Assert.That(optimized, Is.TypeOf<OrFilter>());
+            TestFilter[] filters = ((OrFilter)optimized).Filters;
+            Assert.That(filters, Has.Length.EqualTo(4));
+            Assert.That(filters, Has.Exactly(2).TypeOf<InFilter>());
+            Assert.That(filters, Does.Contain(category));
+            Assert.That(filters, Does.Contain(id));
+        }
+
+        [Test]
+        public void OptimizeKeepsFilterWithoutFiltersToGroup()
+        {
+            var filter = new OrFilter(new FullNameFilter("A"), new TestNameFilter("B"), new CategoryFilter("C"), new CategoryFilter("D"));
+
+            Assert.That(InFilter.Optimize(filter), Is.SameAs(filter));
+        }
+
+        [Test]
+        public void OptimizeMixedSelectsSameTests()
+        {
+            var filter = new OrFilter(
+                new FullNameFilter(DUMMY_CLASS),
+                new FullNameFilter(ANOTHER_CLASS_REGEX, isRegex: true),
+                new FullNameFilter(NestedFixtureSuite.FullName));
+            TestFilter optimized = InFilter.Optimize(filter);
+            Assert.That(optimized, Is.Not.SameAs(filter));
+
+            using (Assert.EnterMultipleScope())
+            {
+                AssertSameSelection(TopLevelSuite);
+            }
+
+            void AssertSameSelection(ITest test)
+            {
+                Assert.That(optimized.Match(test), Is.EqualTo(filter.Match(test)), $"Match {test.FullName}");
+                Assert.That(optimized.Pass(test), Is.EqualTo(filter.Pass(test)), $"Pass {test.FullName}");
+                Assert.That(optimized.Pass(test, negated: true), Is.EqualTo(filter.Pass(test, negated: true)), $"Negated pass {test.FullName}");
+                Assert.That(optimized.IsExplicitMatch(test), Is.EqualTo(filter.IsExplicitMatch(test)), $"IsExplicitMatch {test.FullName}");
+
+                foreach (ITest child in test.Tests)
+                    AssertSameSelection(child);
+            }
         }
 
         [Test]

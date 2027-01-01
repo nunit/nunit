@@ -30,6 +30,54 @@ namespace NUnit.Framework.Internal.Filters
         }
 
         /// <summary>
+        /// Optimizes an OrFilter so that its exact values are looked up in a HashSet instead of being compared one by one.
+        /// Filters which cannot be looked up, such as regular expressions, are kept as they are.
+        /// </summary>
+        /// <param name="orFilter">The filter to optimize.</param>
+        /// <returns>An equivalent filter, or <paramref name="orFilter"/> itself if there is nothing to optimize.</returns>
+        public static TestFilter Optimize(OrFilter orFilter)
+        {
+            if (TryOptimize(orFilter, out InFilter? inFilter))
+                return inFilter;
+
+            var lookups = new Dictionary<Type, List<TestFilter>>();
+            var others = new List<TestFilter>();
+
+            foreach (var filter in orFilter.Filters)
+            {
+                if (!SupportsLookup(filter))
+                {
+                    others.Add(filter);
+                    continue;
+                }
+
+                if (!lookups.TryGetValue(filter.GetType(), out List<TestFilter>? sameKind))
+                {
+                    sameKind = new List<TestFilter>();
+                    lookups.Add(filter.GetType(), sameKind);
+                }
+
+                sameKind.Add(filter);
+            }
+
+            // The lookups go first, they are cheaper than the other filters
+            var filters = new List<TestFilter>();
+            foreach (List<TestFilter> sameKind in lookups.Values)
+            {
+                if (sameKind.Count > 1 && TryOptimize(new OrFilter(sameKind.ToArray()), out inFilter))
+                    filters.Add(inFilter);
+                else
+                    filters.AddRange(sameKind);
+            }
+
+            if (filters.Count + others.Count == orFilter.Filters.Length)
+                return orFilter;
+
+            filters.AddRange(others);
+            return new OrFilter(filters.ToArray());
+        }
+
+        /// <summary>
         /// Tries to optimize OrFilter into InFilter if contained filters are all same and non-regex.
         /// </summary>
         public static bool TryOptimize(OrFilter orFilter, [NotNullWhen(true)] out InFilter? optimized)
@@ -49,13 +97,7 @@ namespace NUnit.Framework.Internal.Filters
                 hashCommonTypeAndNonRegex &= commonType == filter.GetType();
 
                 // our supported filter types
-                hashCommonTypeAndNonRegex &=
-                    filter is ClassNameFilter { IsRegex: false }
-                    || filter is FullNameFilter { IsRegex: false }
-                    || filter is IdFilter { IsRegex: false }
-                    || filter is MethodNameFilter { IsRegex: false }
-                    || filter is NamespaceFilter { IsRegex: false }
-                    || filter is TestNameFilter { IsRegex: false };
+                hashCommonTypeAndNonRegex &= SupportsLookup(filter);
 
                 if (!hashCommonTypeAndNonRegex)
                 {
@@ -94,6 +136,16 @@ namespace NUnit.Framework.Internal.Filters
 
             optimized = default;
             return false;
+        }
+
+        private static bool SupportsLookup(TestFilter filter)
+        {
+            return filter is ClassNameFilter { IsRegex: false }
+                || filter is FullNameFilter { IsRegex: false }
+                || filter is IdFilter { IsRegex: false }
+                || filter is MethodNameFilter { IsRegex: false }
+                || filter is NamespaceFilter { IsRegex: false }
+                || filter is TestNameFilter { IsRegex: false };
         }
 
         public override bool Match(ITest test)

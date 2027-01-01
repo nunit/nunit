@@ -156,12 +156,7 @@ namespace NUnit.Framework.Internal
                     return new AndFilter(GetChildNodeFilters(node));
 
                 case "or":
-                    var orFilter = new OrFilter(GetChildNodeFilters(node));
-                    if (InFilter.TryOptimize(orFilter, out var optimized))
-                    {
-                        return optimized;
-                    }
-                    return orFilter;
+                    return InFilter.Optimize(new OrFilter(GetChildNodeFilters(node)));
 
                 case "not":
                     return new NotFilter(FromXml(node.FirstChild));
