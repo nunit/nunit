@@ -149,7 +149,9 @@ namespace NUnit.Framework.Tests.Constraints
         {
             ValueTuple<string, int> tuple1 = ("Hello", 3);
             ValueTuple<string, int, int> tuple2 = ("Hello", 3, 1);
+#pragma warning disable NUnit2021 // Incompatible types for EqualTo constraint
             Assert.That(tuple1, Is.Not.EqualTo(tuple2));
+#pragma warning restore NUnit2021 // Incompatible types for EqualTo constraint
         }
 
         [Test]
