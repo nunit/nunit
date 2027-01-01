@@ -101,6 +101,20 @@ namespace NUnit.Framework.Tests.Constraints
         }
 
         [Test]
+        public void FailureKeepsTheNameOfAPublicCollectionOfAPrivateType()
+        {
+            var actual = new HashSet<PrivateItem> { new PrivateItem() };
+
+            var ex = Assert.Throws<AssertionException>(() => Assert.That(actual, Is.EqualTo(new[] { new PrivateItem() })));
+
+            Assert.That(ex?.Message, Does.Contain($"actual is <{typeof(HashSet<PrivateItem>)}>"));
+        }
+
+        private sealed class PrivateItem
+        {
+        }
+
+        [Test]
         public void FailureMatchingArrayAndCollection()
         {
             int[] expected = new[] { 1, 2, 3 };
