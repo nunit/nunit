@@ -18,7 +18,7 @@ namespace NUnit.Framework.Internal
 
                 if (value is int iValue)
                 {
-                    step = new ComparableStep<int>(iValue, (prev, stepValue) => checked(prev + (ulong)stepValue));
+                    step = new ComparableStep<int>(iValue, (prev, stepValue) => stepValue >= 0 ? checked(prev + (ulong)stepValue) : checked(prev - (ulong)(-(long)stepValue)));
                     return true;
                 }
 
