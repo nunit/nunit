@@ -191,3 +191,4 @@ project.lock.json
 .claude/settings.local.json
 
 /.claude/plans/*.md
+/artifacts/**
