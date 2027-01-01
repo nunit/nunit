@@ -458,7 +458,8 @@ namespace NUnit.Framework.Constraints
             elementType = null;
 
             bool isHidden = type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false)
-                || (type.Assembly == typeof(Enumerable).Assembly && !type.IsVisible);
+                || (type.Assembly == typeof(Enumerable).Assembly
+                    && !(type.IsGenericType ? type.GetGenericTypeDefinition() : type).IsVisible);
             if (!isHidden)
                 return false;
 
