@@ -111,6 +111,7 @@ namespace NUnit.Framework.Tests.Attributes
             }
         }
 
+#pragma warning disable NUnit1040 // A test with CancelAfter must use its CancellationToken
         [Test, CancelAfter(500), SetCulture("fr-BE"), SetUICulture("es-BO")]
         public void TestWithCancelAfterRespectsCulture()
         {
@@ -126,6 +127,7 @@ namespace NUnit.Framework.Tests.Attributes
         {
             Assert.That(TestExecutionContext.CurrentContext, Is.Not.TypeOf<TestExecutionContext.AdhocContext>());
         }
+#pragma warning restore NUnit1040 // A test with CancelAfter must use its CancellationToken
 
         [Test]
         public void TestThatCompletesWithinCancelAfterPeriodHasItsOriginalResultPropagated(
