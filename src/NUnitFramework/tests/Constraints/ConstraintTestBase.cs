@@ -34,27 +34,28 @@ namespace NUnit.Framework.Tests.Constraints
 
         private static object[] FailureData => throw new NotImplementedException(nameof(FailureData) + Message);
 
-        [Test, TestCaseSource(nameof(SuccessData))]
-        public void SucceedsWithGoodValues(object value)
+        protected void SucceedsWithGoodValues<TValue>(TValue value)
         {
             var constraintResult = TheConstraint.ApplyTo(value);
             if (!constraintResult.IsSuccess)
             {
-                MessageWriter writer = new TextMessageWriter();
-                constraintResult.WriteMessageTo(writer);
-                Assert.Fail(writer.ToString());
+                Assert.Fail(constraintResult.GetFailureMessage());
             }
         }
 
-        [Test, TestCaseSource(nameof(FailureData))]
-        public void FailsWithBadValues(object badValue, string message)
+        protected void FailsWithBadValues<TValue>(TValue badValue, string message)
         {
             var constraintResult = TheConstraint.ApplyTo(badValue);
             Assert.That(constraintResult.IsSuccess, Is.False);
 
-            var writer = new TextMessageWriter();
-            constraintResult.WriteMessageTo(writer);
-            Assert.That(writer.ToString(), Does.Contain(ExpectedDescription).And.Contains(message));
+            var failureMessage = constraintResult.GetFailureMessage();
+            Assert.That(failureMessage, Does.Contain(ExpectedDescription).And.Contains(message));
         }
+
+        [Test, TestCaseSource(nameof(SuccessData))]
+        public void SucceedsWithGoodValues(object? value) => SucceedsWithGoodValues<object?>(value);
+
+        [Test, TestCaseSource(nameof(FailureData))]
+        public void FailsWithBadValues(object? badValue, string message) => FailsWithBadValues<object?>(badValue, message);
     }
 }
