@@ -30,6 +30,29 @@ namespace NUnit.Framework.NativeAotTests
             Assert.That(new ArraySegment<int>(array, 1, 2), Is.EqualTo(new[] { 2, 3 }));
             Assert.That(new[] { 2, 3 }, Is.Not.EqualTo(new ArraySegment<int>(array, 0, 2)));
         }
+
+        [Test(Description = "https://github.com/nunit/nunit/issues/3970")]
+        public void EqualityTest()
+        {
+            var a = new ContainerClass("objA", 1);
+            Assert.That(a, Is.Not.EqualTo(a.Value));
+            Assert.That(a, Is.EqualTo(a));
+            Assert.That(a.Value, Is.EqualTo(a.Value));
+        }
+    }
+
+    internal class ContainerClass
+    {
+        private readonly string _info = "test";
+        private readonly int _value = 0;
+        public string Info => _info;
+        public int Value => _value;
+
+        public ContainerClass(string info, int value)
+        {
+            _info = info;
+            _value = value;
+        }
     }
 
     // Not nested in the fixture: the fixture's DynamicDependency would otherwise preserve this type's metadata too.
