@@ -132,7 +132,7 @@ namespace NUnit.Framework.Tests.Internal
             {
             }
 
-            protected override string FixtureName => "ParameterizedFixtureWithLongStringArgument(\"This is really much too long to be us...\")";
+            protected override string FixtureName => "ParameterizedFixtureWithLongStringArgument(\"This is really much too long to be used in the test name!\")";
         }
 
         [TestFixture(typeof(int), typeof(string), 42, "Forty-two")]
