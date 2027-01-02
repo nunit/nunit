@@ -7,7 +7,7 @@ namespace NUnit.Framework.Internal.Filters
     /// <summary>
     /// ClassName filter selects tests based on the class FullName
     /// </summary>
-    internal sealed class NamespaceFilter : ValueMatchFilter
+    internal sealed class NamespaceFilter : SingleValueFilter
     {
         internal const string XmlElementName = "namespace";
 
@@ -20,19 +20,10 @@ namespace NUnit.Framework.Internal.Filters
         {
         }
 
-        /// <summary>
-        /// Match a test against a single value.
-        /// </summary>
-        public override bool Match(ITest test)
+        /// <inheritdoc/>
+        public override string? GetValue(ITest test)
         {
-            string? containingNamespace = null;
-
-            if (test.TypeInfo is not null)
-            {
-                containingNamespace = test.TypeInfo.Namespace;
-            }
-
-            return Match(containingNamespace);
+            return test.TypeInfo?.Namespace;
         }
 
         /// <summary>

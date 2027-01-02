@@ -7,7 +7,7 @@ namespace NUnit.Framework.Internal.Filters
     /// <summary>
     /// ClassName filter selects tests based on the class FullName
     /// </summary>
-    internal sealed class ClassNameFilter : ValueMatchFilter
+    internal sealed class ClassNameFilter : SingleValueFilter
     {
         internal const string XmlElementName = "class";
 
@@ -20,17 +20,15 @@ namespace NUnit.Framework.Internal.Filters
         {
         }
 
-        /// <summary>
-        /// Match a test against a single value.
-        /// </summary>
-        public override bool Match(ITest test)
+        /// <inheritdoc/>
+        public override string? GetValue(ITest test)
         {
             // tests below the fixture level may have non-null className
             // but we don't want to match them explicitly.
-            if (!test.IsSuite || test is ParameterizedMethodSuite || test.ClassName is null)
-                return false;
+            if (!test.IsSuite || test is ParameterizedMethodSuite)
+                return null;
 
-            return Match(test.ClassName);
+            return test.ClassName;
         }
 
         /// <summary>
