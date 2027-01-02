@@ -16,9 +16,9 @@ namespace NUnit.Framework.Tests.Internal.Filters
         {
             var filter = new OrFilter(new IdFilter("Id-1"), new IdFilter("Id-2"));
 
-            Assert.That(InFilter.TryOptimize(filter, out var optimized), Is.True);
+            TestFilter optimized = InFilter.Optimize(filter);
 
-            Assert.That(optimized, Is.Not.Null);
+            Assert.That(optimized, Is.TypeOf<InFilter>());
             Assert.That(optimized.IsEmpty, Is.False);
 
             Assert.That(optimized.Match(new TestDummy { Id = "Id-1" }), Is.True);
@@ -37,7 +37,7 @@ namespace NUnit.Framework.Tests.Internal.Filters
             Assert.That(filter.Match(DummyFixtureSuite));
             Assert.That(filter.Match(AnotherFixtureSuite));
 
-            Assert.That(InFilter.TryOptimize(filter, out _), Is.False);
+            Assert.That(InFilter.Optimize(filter), Is.SameAs(filter));
         }
 
         [Test]
@@ -45,7 +45,7 @@ namespace NUnit.Framework.Tests.Internal.Filters
         {
             var filter = new OrFilter(new TestFilter[] { });
 
-            Assert.That(InFilter.TryOptimize(filter, out _), Is.False);
+            Assert.That(InFilter.Optimize(filter), Is.SameAs(filter));
         }
 
         [Test]
@@ -53,7 +53,7 @@ namespace NUnit.Framework.Tests.Internal.Filters
         {
             var filter = new OrFilter(new FullNameFilter(DUMMY_CLASS_REGEX, true), new FullNameFilter(ANOTHER_CLASS_REGEX, true));
 
-            Assert.That(InFilter.TryOptimize(filter, out _), Is.False);
+            Assert.That(InFilter.Optimize(filter), Is.SameAs(filter));
         }
 
         [Test]
@@ -61,7 +61,7 @@ namespace NUnit.Framework.Tests.Internal.Filters
         {
             var filter = new OrFilter(new FullNameFilter(DUMMY_CLASS_REGEX, true), new FullNameFilter("Dummy", false));
 
-            Assert.That(InFilter.TryOptimize(filter, out _), Is.False);
+            Assert.That(InFilter.Optimize(filter), Is.SameAs(filter));
         }
 
         [Test]
@@ -170,8 +170,8 @@ namespace NUnit.Framework.Tests.Internal.Filters
 
             foreach (var orFilter in orFilters)
             {
-                InFilter.TryOptimize(orFilter, out var inFilter);
-                Assert.That(inFilter, Is.Not.Null);
+                TestFilter inFilter = InFilter.Optimize(orFilter);
+                Assert.That(inFilter, Is.TypeOf<InFilter>());
 
                 var orFilterXml = orFilter.ToXml(true).OuterXml;
                 var inFilterXml = inFilter.ToXml(true).OuterXml;

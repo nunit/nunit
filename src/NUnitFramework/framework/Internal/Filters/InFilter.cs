@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using NUnit.Framework.Interfaces;
 
 namespace NUnit.Framework.Internal.Filters
@@ -18,12 +17,13 @@ namespace NUnit.Framework.Internal.Filters
         /// <summary>
         /// Constructs new InFilter.
         /// </summary>
-        /// <param name="filter">One of the filters to replace, which gives the value of a test to check.</param>
-        /// <param name="values">Valid values for the filter.</param>
-        private InFilter(SingleValueFilter filter, IEnumerable<string?> values)
+        /// <param name="filters">The filters to replace, which are exact and all of the same kind.</param>
+        private InFilter(List<SingleValueFilter> filters)
         {
-            _filter = filter;
-            _values = new HashSet<string?>(values);
+            _filter = filters[0];
+            _values = new HashSet<string?>();
+            foreach (SingleValueFilter filter in filters)
+                _values.Add(filter.ExpectedValue);
         }
 
         /// <summary>
@@ -34,71 +34,36 @@ namespace NUnit.Framework.Internal.Filters
         /// <returns>An equivalent filter, or <paramref name="orFilter"/> itself if there is nothing to optimize.</returns>
         public static TestFilter Optimize(OrFilter orFilter)
         {
-            if (TryOptimize(orFilter, out InFilter? inFilter))
-                return inFilter;
-
-            var lookups = new Dictionary<Type, List<TestFilter>>();
+            var lookups = new Dictionary<Type, List<SingleValueFilter>>();
             var others = new List<TestFilter>();
 
-            foreach (var filter in orFilter.Filters)
+            foreach (TestFilter filter in orFilter.Filters)
             {
-                if (filter is not SingleValueFilter { IsRegex: false })
+                if (filter is not SingleValueFilter { IsRegex: false } exact)
                 {
                     others.Add(filter);
                     continue;
                 }
 
-                if (!lookups.TryGetValue(filter.GetType(), out List<TestFilter>? sameKind))
+                if (!lookups.TryGetValue(exact.GetType(), out List<SingleValueFilter>? sameKind))
                 {
-                    sameKind = new List<TestFilter>();
-                    lookups.Add(filter.GetType(), sameKind);
+                    sameKind = new List<SingleValueFilter>();
+                    lookups.Add(exact.GetType(), sameKind);
                 }
 
-                sameKind.Add(filter);
+                sameKind.Add(exact);
             }
 
-            // The lookups go first, they are cheaper than the other filters
-            var filters = new List<TestFilter>();
-            foreach (List<TestFilter> sameKind in lookups.Values)
-            {
-                if (sameKind.Count > 1 && TryOptimize(new OrFilter(sameKind.ToArray()), out inFilter))
-                    filters.Add(inFilter);
-                else
-                    filters.AddRange(sameKind);
-            }
-
-            if (filters.Count + others.Count == orFilter.Filters.Length)
+            if (lookups.Count + others.Count == orFilter.Filters.Length)
                 return orFilter;
 
+            // The lookups go first, they are cheaper than the other filters
+            var filters = new List<TestFilter>(lookups.Count + others.Count);
+            foreach (List<SingleValueFilter> sameKind in lookups.Values)
+                filters.Add(sameKind.Count > 1 ? new InFilter(sameKind) : sameKind[0]);
+
             filters.AddRange(others);
-            return new OrFilter(filters.ToArray());
-        }
-
-        /// <summary>
-        /// Tries to optimize OrFilter into InFilter if contained filters are all same and non-regex.
-        /// </summary>
-        public static bool TryOptimize(OrFilter orFilter, [NotNullWhen(true)] out InFilter? optimized)
-        {
-            optimized = null;
-
-            TestFilter[] filters = orFilter.Filters;
-            if (filters.Length == 0 || filters[0] is not SingleValueFilter first)
-                return false;
-
-            // eagerly build expected value collection
-            var expectedValues = new List<string?>(filters.Length);
-
-            // Use foreach-loop against array instead of LINQ for best performance
-            foreach (TestFilter filter in filters)
-            {
-                if (filter is not SingleValueFilter { IsRegex: false } exact || exact.GetType() != first.GetType())
-                    return false;
-
-                expectedValues.Add(exact.ExpectedValue);
-            }
-
-            optimized = new InFilter(first, expectedValues);
-            return true;
+            return filters.Count == 1 ? filters[0] : new OrFilter(filters.ToArray());
         }
 
         public override bool Match(ITest test)
