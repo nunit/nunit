@@ -58,6 +58,7 @@ namespace NUnit.Framework.Tests.Api
         private int _failCount;
         private int _skipCount;
         private int _inconclusiveCount;
+        private HashSet<int> _observedPartitionNumbers;
 
         private Dictionary<string, bool> _activeTests;
 
@@ -75,6 +76,7 @@ namespace NUnit.Framework.Tests.Api
             _failCount = 0;
             _skipCount = 0;
             _inconclusiveCount = 0;
+            _observedPartitionNumbers = [];
 
             _activeTests = [];
         }
@@ -417,6 +419,18 @@ namespace NUnit.Framework.Tests.Api
 
         #region Run
 
+        [TestCase("<filter></filter>", 0)]
+        [TestCase("<filter><partition>1/2</partition></filter>", 1)]
+        [TestCase("<filter><partition>1/2:fixture</partition></filter>", 1)]
+        [TestCase("<filter><and><namespace>NUnit.Tests.Assemblies</namespace><partition>2/3</partition></and></filter>", 2)]
+        public void Run_AfterLoad_PartitionFilterComputesPartitionNumberCorrectly(string xml, int expectedPartitionNumber)
+        {
+            LoadMockAssembly();
+            var filter = TestFilter.FromXml(xml);
+            _runner.Run(this, filter);
+            Assert.That(_observedPartitionNumbers, Has.Count.EqualTo(1).And.Contains(expectedPartitionNumber));
+        }
+
         [Test]
         public void Run_AfterLoad_ReturnsRunnableSuite()
         {
@@ -755,9 +769,14 @@ namespace NUnit.Framework.Tests.Api
             _activeTests.Add(test.Name, true);
             TestContext.Out.WriteLine($"Added {(test.IsSuite ? "Suite" : "Test")} {test.Name} {test.FullName}");
             if (test.IsSuite)
+            {
                 _suiteStartedCount++;
+            }
             else
+            {
                 _testStartedCount++;
+                _observedPartitionNumbers.Add(TestContext.PartitionNumber);
+            }
         }
 
         void ITestListener.TestFinished(ITestResult result)

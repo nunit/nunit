@@ -70,6 +70,12 @@ namespace NUnit.Framework
         public static readonly TestParameters Parameters = new();
 
         /// <summary>
+        /// Gets the number of the partition to which the current test belongs,
+        /// or 0 if partitioning is not used.
+        /// </summary>
+        public static int PartitionNumber { get; internal set; }
+
+        /// <summary>
         /// Static DefaultWorkDirectory is now used as the source
         /// of the public instance property WorkDirectory. This is
         /// a bit odd but necessary to avoid breaking user tests.
